@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 1.5.5 (build 50) — 2026-11-30
+
+Maintenance release.
+
+- **No more trash lookups in the Files app and the Finder.** The File Provider domain now declares `supportsSyncingTrash = false`: the gateway has no trash (deletions on the NAS are final) and the extension already answered `.trashContainer` with *no such item*, but with the default (`true`) the system kept asking for the provider's trash and logged "could not get the provider trash" (`NSFeatureUnsupportedError` 3328). Existing locations pick the change up on the first launch of 1.5.5, when every location is rebuilt once per build (`App/ServersModel.swift`, `FileProviderDomains.domain(for:)`).
+- **Developer ID build signed by the G2 authority.** The DMG for Homebrew and GitHub is signed with the new *Developer ID Application* certificate issued by Apple's *Developer ID Certification Authority (G2)*; the previous certificate (old sub-CA) expires on 1 February 2027. New Developer ID provisioning profiles for the app and its File Provider extension.
+- App Store: the China mainland compliance declarations (generative AI services, security assessment) are answered "No" — the app offers neither.
+- `scripts/asc_submit.py`: the default `ASC_VERSION` is now the version being shipped.
+
 - Repository: `CHANGELOG.md` renamed to `changelog.md`; every commit now adds its entry here. Links in the README, the site and the wiki updated.
 - Repository (2026-11-09): stale local tag `v1.5.1-build46` deleted from the local clone; its GitHub release and tag had already been removed when 1.5.4 (49) was published. Checked: local tags now match `git ls-remote --tags origin`.
 

@@ -372,7 +372,15 @@ final class ServersModel: ObservableObject {
 
 enum FileProviderDomains {
     static func domain(for server: ServerConfig) -> NSFileProviderDomain {
-        NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier(rawValue: server.id), displayName: server.name)
+        let domain = NSFileProviderDomain(identifier: NSFileProviderDomainIdentifier(rawValue: server.id), displayName: server.name)
+        // The gateway has no trash: deletions are final on the NAS and the extension answers
+        // `.trashContainer` with noSuchItem. Left at its default (true), Files/Finder kept asking for
+        // the provider's trash and logged "could not get the provider trash" (NSFeatureUnsupportedError).
+        // Existing locations pick this up on the first launch of a new build (maintainLocationsIfNeeded
+        // rebuilds every location once per build).
+        // The property exists from iOS 18 / macOS 15 / visionOS 2: older systems keep the default.
+        if #available(iOS 18.0, macOS 15.0, visionOS 2.0, *) { domain.supportsSyncingTrash = false }
+        return domain
     }
     static func add(_ server: ServerConfig) async throws {
         try await NSFileProviderManager.add(domain(for: server))
