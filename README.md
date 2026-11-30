@@ -66,6 +66,8 @@ After the first launch enable the extension under System Settings › General �
 
 ## What's new
 
+**1.5.5 (build 50):** the Files app and the Finder no longer look for a trash in Unraid Drive locations (the NAS has none — deletions are final), which silences a recurring error in the system log; the Mac app outside the App Store (DMG, Homebrew) is signed with Apple's new Developer ID G2 certificate authority.
+
 **1.5.4 (build 49):** two columns on iPad, Vision Pro and the open iPhone Duo (shares in the sidebar, folders on the right); the iPhone Duo half open becomes a small laptop — folders above the fold, a control deck below; the current folder survives opening, closing and folding.
 
 **1.5.3 (build 48):** the iCloud configuration survives a reinstall from scratch — the API key, the Cloudflare service token and the Unraid login are now part of the profile and sync with it (before, they depended on iCloud Keychain and often did not arrive: "API key and Cloudflare headers missing" on a new iPhone). Existing Keychain items are moved into the profiles at the first launch; Apple TV can take the configuration straight from iCloud.

@@ -2,6 +2,14 @@
 
 All notable changes to Unraid Drive. The server side has its own changelog in [unraid-gateway](https://github.com/sidimam/unraid-gateway/wiki/Changelog).
 
+## 1.5.5 (build 50) — 2026-11-30
+
+Maintenance release.
+
+- **No trash lookups in Files and the Finder.** Unraid Drive locations now tell the system they have no trash (`supportsSyncingTrash = false`, iOS 18 / macOS 15 / visionOS 2 and later): deletions on the NAS are final and the extension never had a trash, but the system kept asking for one and logged "could not get the provider trash". Existing locations pick the change up on the first launch of 1.5.5, when each location is rebuilt once.
+- **Developer ID G2.** The Mac app distributed outside the App Store (GitHub DMG, Homebrew cask) is signed with a new *Developer ID Application* certificate from Apple's *Developer ID Certification Authority (G2)*; the previous certificate expires on 1 February 2027. Builds already installed keep working.
+- App Store: China mainland compliance declarations filled in (no generative AI services, no features that need a security assessment).
+
 ## 1.5.4 (build 49) — 2026-11-09
 
 Two columns on the big screens, and the iPhone Duo used like a small laptop.

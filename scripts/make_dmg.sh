@@ -33,7 +33,9 @@ echo "=== dmg"
 rm -rf "$DD_ROOT/dmg-root" "$DMG"; mkdir -p "$DD_ROOT/dmg-root"
 ditto "$APP" "$DD_ROOT/dmg-root/Unraid Drive.app"; ln -s /Applications "$DD_ROOT/dmg-root/Applications"
 hdiutil create -volname "Unraid Drive" -srcfolder "$DD_ROOT/dmg-root" -ov -format UDZO "$DMG" | tail -1
-DEVID="${DEVID:-Developer ID Application: SIMONE DI MAMBRO (X5SR67A8AL)}"
+# Two Developer ID identities share the same name until the old sub-CA one expires (1/2/2027): sign the DMG with
+# the G2 certificate by its SHA-1 (issued 30/11/2026, expires 30/12/2027; .p12 in the recovery kit).
+DEVID="${DEVID:-D62E516DE7B4E4847387D96776882BCFB38F006A}"
 # Apple's timestamp server hiccups now and then ("A timestamp was expected but was not found"): retry.
 for try in 1 2 3 4; do codesign --force --sign "$DEVID" --timestamp "$DMG" && break; echo "dmg codesign failed (try $try)"; [ $try = 4 ] && exit 1; sleep 15; done
 echo "=== notarize dmg"
