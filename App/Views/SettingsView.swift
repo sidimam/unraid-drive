@@ -107,6 +107,7 @@ struct SettingsView: View {
                     }
                     #endif
                     if let d = cloud.lastSync { LabeledContent { Text(d.formatted(date: .abbreviated, time: .shortened)) } label: { Label("Last sync", systemImage: "clock.arrow.2.circlepath") } }
+                    ConfigPasswordRow(cloud: cloud)
                     Button { Task { busy = true; _ = await cloud.pull(); cloud.push(); busy = false } } label: { Label("Sync now", systemImage: "arrow.triangle.2.circlepath.icloud") }
                         .disabled(busy || !cloud.enabled)
                     Button {
@@ -124,9 +125,9 @@ struct SettingsView: View {
                         Label("Open where I left off on another device", systemImage: "arrow.triangle.turn.up.right.diamond")
                     }.id(continuityTick)
                 } header: { SectionTitle("iCloud") } footer: {
-                    Text("When on, each profile — name, URL, connection mode, shares to show and its credentials (Unraid API key, Cloudflare service token, Unraid user and password) — is saved in your iCloud, so a new or reinstalled device gets it complete. The readable servers.json in iCloud Drive › Unraid Drive has everything but the credentials. After restoring or replacing a device, Restore brings the profiles back and registers this device on each gateway. Turning sync off keeps the copies in iCloud for the other devices. The demo server is never synced.")
+                    Text("When on, each profile — name, URL, connection mode, shares to show and its credentials — is saved in your iCloud, encrypted, so a new or reinstalled device gets it complete. After restoring or replacing a device, Restore brings the profiles back and registers this device on each gateway. Turning sync off keeps the copies in iCloud for the other devices. The demo server is never synced.")
                     #if DEVELOPER_ID
-                    Text("Apple grants an iCloud Drive folder only to App Store apps: this Homebrew build reads and writes the servers.json that iCloud Drive syncs from your other devices, and always keeps the list in iCloud key-value storage.")
+                    Text("Apple grants an iCloud Drive folder only to App Store apps: this Homebrew build reads and writes the encrypted configuration that iCloud Drive syncs from your other devices, and always keeps an encrypted copy in iCloud key-value storage.")
                     #endif
                 }
 

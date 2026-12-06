@@ -2,6 +2,16 @@
 
 All notable changes to Unraid Drive. The server side has its own changelog in [unraid-gateway](https://github.com/sidimam/unraid-gateway/wiki/Changelog).
 
+## 1.5.6 (build 51) — 2026-12-06
+
+Security release, from the audit of 5 December 2026.
+
+- **The configuration synced through iCloud is encrypted.** Profiles and their credentials are saved to iCloud Drive › Unraid Drive › `configuration.unraiddrive`, sealed with AES-GCM under a key derived with PBKDF2-SHA256 (200,000 rounds, random salt per file) from a random configuration password (90 bits). The password lives in iCloud Keychain, end-to-end encrypted, so every device of the same Apple Account opens the file by itself; Settings › iCloud › *Configuration password* shows it after Face ID, Touch ID or the passcode, and lets a device without it (an Apple TV, iCloud Keychain off) type it. The same sealed blob is kept in iCloud key-value storage (`config.vault.v1`) for Apple TV, which has no iCloud Drive. A device never creates a new password while iCloud holds an encrypted copy it cannot open, and a profile it has without credentials never erases those another device sealed (`ConfigVault`, `ConfigPassword`, `CloudSync`, `CloudDocumentsStore`).
+- **No more credentials in clear.** Until 1.5.5 the API key, the Cloudflare token and the Unraid password sat in the app group defaults (backups, the Mac group container) and in iCloud key-value storage (`servers.v1`, `credentials.v1`; end-to-end only with Advanced Data Protection). Now the app group keeps the profiles without them and the credentials are in the Keychain (this device only, after first unlock, shared with the extensions); a credential the Keychain refuses stays where it was rather than being lost. At the first launch of 1.5.6 they move to the Keychain, the encrypted file is written, `credentials.v1` and the readable `servers.json` are deleted and `servers.v1` is rewritten without them (`ServerStore.moveSecretsToKeychain`, `KeychainStore.credentials`). A device still on 1.5.5 writes them in clear again until it is updated.
+- **Apple TV pairing.** 8-character code from 32 letters and digits (was 6 digits); the key-value store key is a slow hash of the code (`tv.pair2.<PBKDF2>`, it used to contain the code), the blob key is PBKDF2-SHA256 with a random salt, and the TV refuses blobs older than 15 minutes. Phone and TV must both be on 1.5.6. The TV asks for the configuration password when iCloud Keychain does not bring it.
+- **Shortcuts.** *Upload file*, *Get file* and *List folder* require the device to be unlocked (`authenticationPolicy = .requiresAuthentication`).
+- **Plain http.** The gateway URL field warns that http is not encrypted (the API key travels in clear at sign-in) and is for the home network only.
+
 ## 1.5.5 (build 50) — 2026-11-30
 
 Maintenance release.

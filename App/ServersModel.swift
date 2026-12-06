@@ -18,10 +18,16 @@ final class ServersModel: ObservableObject {
     @Published private(set) var health: [String: ServerHealth] = [:]
 
     init() {
-        // 1.5.3: credentials move from the Keychain into the profile (once; then they sync with it).
+        // 1.5.3: credentials of 1.5.2 and earlier move from the Keychain into the profile (once).
         let migrated = store.migrateSecretsFromKeychain(keychain)
+        // 1.5.6: credentials leave the app group defaults for this device's Keychain, and the iCloud
+        // copy becomes the encrypted configuration (the push removes the clear `credentials.v1`).
+        let moved = store.moveSecretsToKeychain()
         reload()
-        if !migrated.isEmpty { cloud.push() }
+        if !migrated.isEmpty || moved > 0 || AppGroup.defaults.string(forKey: "vault.migrated") == nil {
+            AppGroup.defaults.set("1.5.6", forKey: "vault.migrated")
+            cloud.push()
+        }
         cloud.onRemoteChange = { [weak self] in await self?.reloadAndRegisterDomains() }
         if cloud.enabled { Task { await cloud.pull() } }
         Task { await maintainLocationsIfNeeded() }
@@ -462,6 +468,14 @@ extension ServersModel {
             for s in servers { let n = await MaterializedItems.evictAll(for: FileProviderDomains.domain(for: s)); NSLog("evicted %d items for %@", n, s.name) }
         }
         #endif
+        // `-seedLegacyServer <url> <apiKey>`: writes a profile the way 1.5.3–1.5.5 stored it (credentials
+        // inline in the app group defaults), to test the 1.5.6 move to the Keychain at the next launch.
+        if let i = args.firstIndex(of: "-seedLegacyServer"), args.count > i + 2, let url = URL(string: args[i + 1]) {
+            var p = ServerConfig(name: "Legacy test", url: url)
+            p.setCredentials(apiKey: args[i + 2], cloudflare: nil, user: nil)
+            if let data = try? GatewayJSON.encoder.encode([p]) { AppGroup.defaults.set(data, forKey: "servers.v1"); AppGroup.defaults.removeObject(forKey: "vault.migrated") }
+            NSLog("seeded a 1.5.5-style profile with inline credentials")
+        }
         if let i = args.firstIndex(of: "-seedServer"), args.count > i + 2, let url = URL(string: args[i + 1]), !servers.contains(where: { $0.url == url }) {
             _ = try? await add(name: "Local test", url: url, apiKey: args[i + 2], cloudflare: nil)
         }

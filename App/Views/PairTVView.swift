@@ -1,8 +1,9 @@
 import SwiftUI
 import UnraidGatewayKit
 
-/// Sends a server and its secrets to an Apple TV showing a pairing code (encrypted with the code,
-/// through iCloud Key-Value Storage; the blob is deleted by the TV as soon as it is read).
+/// Sends a server and its secrets to an Apple TV showing a pairing code (encrypted with a key derived
+/// from the code, through iCloud Key-Value Storage; the blob is deleted by the TV as soon as it is
+/// read and expires after 15 minutes). 1.5.6: 8-character code, see `TVPairing`.
 struct PairTVView: View {
     @EnvironmentObject private var model: ServersModel
     @Environment(\.dismiss) private var dismiss
@@ -19,12 +20,14 @@ struct PairTVView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("On the Apple TV open Unraid Drive: it shows a 6-digit code. Enter it here and choose what to send. The credentials travel encrypted with the code; the TV connects through your unraid-gateway with your own permissions.")
+                    Text("On the Apple TV open Unraid Drive: it shows an 8-character code. Enter it here and choose what to send. The credentials travel encrypted with the code; the TV connects through your unraid-gateway with your own permissions.")
                         .font(.footnote).foregroundStyle(.secondary)
-                    TextField("Code shown on the TV", text: $code).monospacedDigit()
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
+                    TextField("Code shown on the TV", text: $code).font(.body.monospaced())
+                        #if os(iOS) || os(visionOS)
+                        .textInputAutocapitalization(.characters)
+                        .keyboardType(.asciiCapable)
                         #endif
+                        .autocorrectionDisabled()
                     if candidates.count > 1 {
                         Toggle("Send all servers (\(candidates.count))", isOn: $sendAll)
                     }
@@ -42,7 +45,7 @@ struct PairTVView: View {
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Send") { send() }.disabled(code.filter(\.isNumber).count != 6 || candidates.isEmpty || (!(sendAll && candidates.count > 1) && serverID.isEmpty)) }
+                ToolbarItem(placement: .confirmationAction) { Button("Send") { send() }.disabled(!TVPairing.isValid(code) || candidates.isEmpty || (!(sendAll && candidates.count > 1) && serverID.isEmpty)) }
             }
             .onAppear { if serverID.isEmpty { serverID = candidates.first?.id ?? "" } }
         }
@@ -61,10 +64,10 @@ struct PairTVView: View {
         }
         let payload = PairingPayload(servers: items)
         do {
-            let digits = code.filter(\.isNumber)
-            let blob = try TVPairing.encrypt(payload, code: digits)
+            let typed = TVPairing.normalize(code)
+            let blob = try TVPairing.encrypt(payload, code: typed)
             let kvs = NSUbiquitousKeyValueStore.default
-            kvs.set(blob, forKey: TVPairing.kvsKey(digits)); kvs.synchronize()
+            kvs.set(blob, forKey: TVPairing.kvsKey(typed)); kvs.synchronize()
             sent = true; error = nil
         } catch { self.error = error.localizedDescription }
     }

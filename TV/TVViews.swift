@@ -129,8 +129,8 @@ struct TVIconButtonStyle: ButtonStyle {
 
 // MARK: - Pairing
 
-/// Shows a 6-digit code; the phone/Mac app sends the server and its secrets, encrypted with the
-/// code, through iCloud Key-Value Storage. Nothing to type on the remote.
+/// Shows an 8-character code; the phone/Mac app sends the server and its secrets, encrypted with a
+/// key derived from the code, through iCloud Key-Value Storage. Nothing to type on the remote.
 struct TVPairView: View {
     @EnvironmentObject private var model: TVModel
     @Environment(\.dismiss) private var dismiss
@@ -138,6 +138,10 @@ struct TVPairView: View {
     @State private var status: LocalizedStringKey = "Waiting for your other device…"
     @State private var done = false
     @State private var paired: [ServerConfig] = []
+    /// Key-Value Store key of the current code (a slow hash: computed once per code).
+    @State private var codeKey = ""
+    @State private var configPassword = ""
+    @State private var passwordFailed = false
     private let kvs = NSUbiquitousKeyValueStore.default
 
     var body: some View {
@@ -174,7 +178,14 @@ struct TVPairView: View {
             } else {
                 Text("Configuration found in iCloud: \(waitingInCloud.count) server(s)").font(.title)
                 Text(waitingInCloud.map(\.name).joined(separator: " · ")).font(.title3).foregroundStyle(.tint)
-                if model.cloudServersReady.isEmpty {
+                if model.cloudServersReady.isEmpty, model.vaultLocked {
+                    Text("The configuration in iCloud is encrypted. Type its password, shown on your iPhone, iPad or Mac in Settings › iCloud › Configuration password, or enter this code there in Settings › Pair an Apple TV.")
+                        .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 900)
+                    SecureField("Configuration password", text: $configPassword).frame(maxWidth: 700)
+                    Button("Open the iCloud configuration") { passwordFailed = !model.enterPassword(configPassword) }
+                        .buttonStyle(TVPillButtonStyle()).disabled(configPassword.isEmpty)
+                    if passwordFailed { Label("This password does not open the configuration saved in iCloud.", systemImage: "xmark.octagon").foregroundStyle(.red) }
+                } else if model.cloudServersReady.isEmpty {
                     Text("These profiles were saved by an older version of Unraid Drive, without their credentials. Update Unraid Drive on your iPhone, iPad or Mac and open it once, or go there to Settings › Pair an Apple TV and enter this code.")
                         .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 900)
                 } else {
@@ -188,8 +199,8 @@ struct TVPairView: View {
                     .buttonStyle(TVPillButtonStyle())
                 }
             }
-            Text(code.enumerated().map { $0.offset == 3 ? " \($0.element)" : String($0.element) }.joined())
-                .font(.system(.largeTitle, design: .rounded).weight(.bold)).monospacedDigit().foregroundStyle(.tint)
+            Text(TVPairing.formatted(code))
+                .font(.system(.largeTitle, design: .monospaced).weight(.bold)).foregroundStyle(.tint)
             Label(status, systemImage: done ? "checkmark.circle.fill" : "hourglass").foregroundStyle(done ? .green : .secondary)
             HStack {
                 Button("New code") { code = TVPairing.generateCode() }
@@ -198,6 +209,7 @@ struct TVPairView: View {
             .buttonStyle(TVPillButtonStyle())
         }
         .padding(60)
+        .task(id: code) { codeKey = TVPairing.kvsKey(code) }
         .task { await poll() }
         .onReceive(NotificationCenter.default.publisher(for: NSUbiquitousKeyValueStore.didChangeExternallyNotification)) { _ in check() }
     }
@@ -210,11 +222,11 @@ struct TVPairView: View {
     }
 
     private func check() {
-        guard !done, let data = kvs.data(forKey: TVPairing.kvsKey(code)) else { return }
+        guard !done, !codeKey.isEmpty, let data = kvs.data(forKey: codeKey) else { return }
         do {
             let payload = try TVPairing.decrypt(data, code: code)
             let adopted = try model.adopt(payload)
-            kvs.removeObject(forKey: TVPairing.kvsKey(code)); kvs.synchronize()
+            kvs.removeObject(forKey: codeKey); kvs.synchronize()
             done = true; status = "Paired: \(adopted.map(\.name).joined(separator: ", "))"
             paired = adopted.map { model.current($0) }
         } catch {

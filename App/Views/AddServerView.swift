@@ -55,6 +55,11 @@ struct AddServerView: View {
                         .urlKeyboard().noAutocapitalization().autocorrectionDisabled()
                         .focused($focusedField, equals: .url).submitLabel(.next)
                         .onSubmit { focusedField = .apiKey }
+                    if url?.scheme == "http" {
+                        // 1.5.6 (security audit): plain http sends the API key unencrypted at sign-in.
+                        Label("Not encrypted (http): use it only on your home network.", systemImage: "lock.open.trianglebadge.exclamationmark")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
                 }
                 Section {
                     SecretField(title: "Unraid API key", text: $apiKey)

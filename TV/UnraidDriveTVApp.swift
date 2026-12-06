@@ -39,6 +39,7 @@ final class TVModel: ObservableObject {
     init() {
         GatewayClient.component = "Apple TV"
         store.migrateSecretsFromKeychain(keychain)
+        store.moveSecretsToKeychain()
         reload()
         refreshCloud()
         observer = NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: kvs, queue: .main) { [weak self] _ in
@@ -49,12 +50,13 @@ final class TVModel: ObservableObject {
         if args.contains("-seedDemo"), !servers.contains(where: \.isDemo) { addDemo() }
         #if DEBUG
         // `-seedCloudProfile <url> <apiKey>`: writes a profile into iCloud as another device would
-        // (servers.v1 + credentials.v1) to test "Use the iCloud configuration".
+        // (servers.v1 + the encrypted config.vault.v1) to test "Use the iCloud configuration".
         if let i = args.firstIndex(of: "-seedCloudProfile"), args.count > i + 2, let url = URL(string: args[i + 1]) {
             var p = ServerConfig(name: "iCloud test", url: url)
             p.setCredentials(apiKey: args[i + 2], cloudflare: nil, user: nil)
             if let d = ServerStore.encode([p.withoutSecrets]) { kvs.set(d, forKey: CloudKeys.servers) }
-            if let d = ProfileCredentials.encode(ProfileCredentials.map([p])) { kvs.set(d, forKey: CloudKeys.credentials) }
+            let pw = ConfigPassword().get() ?? { let g = ConfigVault.generatePassword(); try? ConfigPassword().set(g); return g }()
+            if let blob = try? ConfigVault.seal(.init(updatedBy: "seed", servers: [p]), password: pw) { kvs.set(blob, forKey: CloudKeys.vault) }
             refreshCloud()
         }
         #endif
@@ -70,10 +72,24 @@ final class TVModel: ObservableObject {
     }
     /// Makes a server the one the TV opens on.
     func select(_ s: ServerConfig) { UserDefaults.standard.set(s.id, forKey: Self.currentKey); reload() }
+    /// 1.5.6: the credentials in iCloud are only inside the encrypted configuration (`config.vault.v1`),
+    /// opened with the configuration password from iCloud Keychain — or typed on the TV when this Apple
+    /// TV has no iCloud Keychain (`enterPassword`).
+    @Published private(set) var vaultLocked = false
     func refreshCloud() {
-        guard let data = kvs.data(forKey: CloudKeys.servers) else { cloudServers = []; return }
-        let creds = kvs.data(forKey: CloudKeys.credentials).map(ProfileCredentials.decode) ?? [:]
-        cloudServers = ServerStore.decode(data).filter { !$0.isDemo }.map { s in creds[s.id].map { s.applying($0) } ?? s }
+        guard let data = kvs.data(forKey: CloudKeys.servers) else { cloudServers = []; vaultLocked = false; return }
+        var opened: [ServerConfig] = []
+        vaultLocked = false
+        if let blob = kvs.data(forKey: CloudKeys.vault) {
+            if let pw = ConfigPassword().get(), let p = try? ConfigVault.open(blob, password: pw) { opened = p.servers }
+            else { vaultLocked = true }
+        }
+        let creds = kvs.data(forKey: CloudKeys.credentials).map(ProfileCredentials.decode) ?? [:]   // 1.5.3–1.5.5 devices
+        cloudServers = ServerStore.decode(data).filter { !$0.isDemo }.map { s in
+            var x = creds[s.id].map { s.applying($0) } ?? s
+            if let o = opened.first(where: { $0.id == s.id }) { x = x.mergingSecrets(from: o) }
+            return x
+        }
         // Profiles already here: take newer credentials from iCloud (changed on another device).
         var local = store.all(), changed = false
         for i in local.indices {
@@ -82,6 +98,15 @@ final class TVModel: ObservableObject {
             if merged != local[i] { local[i] = merged; changed = true }
         }
         if changed { store.save(local); reload(); Diag.info("icloud", "credentials updated from iCloud") }
+    }
+    /// The user typed the configuration password (shown in Settings › iCloud on the iPhone, iPad or
+    /// Mac): accepted only if it opens the encrypted copy; then kept in this TV's Keychain.
+    func enterPassword(_ typed: String) -> Bool {
+        guard let blob = kvs.data(forKey: CloudKeys.vault), (try? ConfigVault.open(blob, password: typed)) != nil else { return false }
+        try? ConfigPassword().set(typed.trimmingCharacters(in: .whitespacesAndNewlines))
+        refreshCloud()
+        Diag.info("icloud", "configuration password entered on the Apple TV")
+        return true
     }
     /// Profiles in iCloud complete enough to be adopted without pairing.
     var cloudServersReady: [ServerConfig] { cloudServersMissingHere.filter(\.hasCredentials) }

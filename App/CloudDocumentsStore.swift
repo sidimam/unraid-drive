@@ -1,12 +1,15 @@
 import Foundation
 import UnraidGatewayKit
 
-/// The server configuration as a plain JSON file in the user's iCloud Drive
-/// (`iCloud Drive › Unraid Drive › servers.json`), next to the Key-Value Store copy.
+/// The server configuration as a file in the user's iCloud Drive
+/// (`iCloud Drive › Unraid Drive › configuration.unraiddrive`), next to the Key-Value Store copy.
 ///
-/// Why a file: it is visible, readable and versioned by iCloud, survives every reinstall and any
-/// device, and can be inspected or restored by hand. Credentials are never in it: since 1.5.3 they
-/// travel with the profiles in iCloud Key-Value Storage (`CloudSync`).
+/// Why a file: it survives every reinstall and any device and is versioned by iCloud. Since 1.5.6 it
+/// is **encrypted** (`ConfigVault`, AES-GCM with a key derived from the configuration password kept
+/// in iCloud Keychain) and holds the profiles **with** their credentials: the only place iCloud
+/// stores them, always as ciphertext. Until 1.5.5 it was the readable `servers.json` without
+/// credentials (read once more for migration, then deleted) and the credentials sat in clear in the
+/// Key-Value Store.
 ///
 /// The container is `iCloud.com.sdimambro.unraid-drive`; when the account has iCloud Drive off, or
 /// the build was signed without the container, `url` is nil and everything here is a no-op that
@@ -14,14 +17,28 @@ import UnraidGatewayKit
 actor CloudDocumentsStore {
     static let shared = CloudDocumentsStore()
     static let containerID = "iCloud.com.sdimambro.unraid-drive"
-    static let fileName = "servers.json"
+    static let fileName = "configuration.unraiddrive"
+    /// The readable file written until 1.5.5 (no credentials): read for migration, then removed.
+    static let legacyFileName = "servers.json"
 
-    /// What the file holds. `servers` never carry credentials (`write` strips them).
+    /// The legacy readable file.
     struct Snapshot: Codable {
         var schema: Int = 1
         var updatedAt: Date
         var updatedBy: String
         var servers: [ServerConfig]
+    }
+
+    /// What reading the file gave.
+    enum ReadResult: Sendable {
+        /// Nothing saved yet (or iCloud Drive unavailable).
+        case none
+        /// Opened with the password: profiles with credentials.
+        case opened(ConfigVault.Payload)
+        /// The encrypted file is there but there is no password on this device, or it does not open it.
+        case locked(wrongPassword: Bool)
+        /// Only the legacy readable servers.json (profiles without credentials).
+        case legacy([ServerConfig])
     }
 
     /// How servers.json is reached.
@@ -84,45 +101,79 @@ actor CloudDocumentsStore {
 
     var isAvailable: Bool { fileURL() != nil }
 
-    /// Writes the list (demo excluded by the caller) atomically through file coordination.
-    func write(_ servers: [ServerConfig]) throws {
-        guard let url = fileURL() else { return }
-        // The file is readable and can be shared: never the credentials (they travel in the Key-Value Store).
-        let snap = Snapshot(updatedAt: Date(), updatedBy: GatewayClient.clientDescription, servers: servers.map(\.withoutSecrets))
-        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]; enc.dateEncodingStrategy = .iso8601
-        let data = try enc.encode(snap)
+    /// Writes the profiles with their credentials, sealed with the password, atomically through file
+    /// coordination; removes the legacy readable servers.json. Returns the sealed blob (also kept in
+    /// the Key-Value Store for Apple TV).
+    @discardableResult
+    func write(_ servers: [ServerConfig], password: String) throws -> Data {
+        let payload = ConfigVault.Payload(updatedBy: GatewayClient.clientDescription, servers: servers)
+        let data = try ConfigVault.seal(payload, password: password)
+        guard let url = fileURL() else { return data }
+        try coordinatedWrite(data, to: url)
+        Diag.info("icloud-drive", "\(Self.fileName) written, encrypted (\(servers.count) profile(s), \(data.count) B)")
+        removeLegacy(next: url)
+        return data
+    }
+
+    private func coordinatedWrite(_ data: Data, to url: URL) throws {
         var coordError: NSError?
         var writeError: Error?
         NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing, error: &coordError) { u in
             do { try data.write(to: u, options: .atomic) } catch { writeError = error }
         }
-        if let e = coordError ?? (writeError as NSError?) { Diag.error("icloud-drive", "write servers.json", e); throw e }
-        Diag.info("icloud-drive", "servers.json written (\(servers.count) server(s), \(data.count) B)")
+        if let e = coordError ?? (writeError as NSError?) { Diag.error("icloud-drive", "write \(url.lastPathComponent)", e); throw e }
     }
 
-    /// Reads the file; a not-yet-downloaded item is fetched first (coordinated reads wait for it).
-    /// Returns nil when there is no file (nothing ever saved) or iCloud Drive is unavailable.
-    func read() -> Snapshot? {
-        guard let url = fileURL() else { return nil }
+    private func removeLegacy(next url: URL) {
+        let legacy = url.deletingLastPathComponent().appendingPathComponent(Self.legacyFileName)
+        guard FileManager.default.fileExists(atPath: legacy.path) else { return }
+        var coordError: NSError?
+        NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: legacy, options: .forDeleting, error: &coordError) { u in
+            try? FileManager.default.removeItem(at: u)
+        }
+        Diag.info("icloud-drive", "readable \(Self.legacyFileName) removed: the configuration is now encrypted")
+    }
+
+    /// Reads the encrypted file (or, before the first 1.5.6 write, the legacy servers.json); a
+    /// not-yet-downloaded item is fetched first (coordinated reads wait for it).
+    func read(password: String?) -> ReadResult {
+        guard let url = fileURL() else { return .none }
+        if let data = coordinatedRead(url) {
+            guard let password else { return .locked(wrongPassword: false) }
+            do {
+                let p = try ConfigVault.open(data, password: password)
+                Diag.debug("icloud-drive", "\(Self.fileName) opened: \(p.servers.count) profile(s), updated \(p.updatedAt.formatted(.iso8601)) by \(p.updatedBy)")
+                return .opened(p)
+            } catch {
+                Diag.warning("icloud-drive", "\(Self.fileName): \(error.localizedDescription)")
+                return .locked(wrongPassword: true)
+            }
+        }
+        let legacy = url.deletingLastPathComponent().appendingPathComponent(Self.legacyFileName)
+        if let data = coordinatedRead(legacy) {
+            let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+            if let snap = try? dec.decode(Snapshot.self, from: data) {
+                Diag.debug("icloud-drive", "legacy \(Self.legacyFileName) read: \(snap.servers.count) server(s)")
+                return .legacy(snap.servers.map(\.withoutSecrets))
+            }
+        }
+        return .none
+    }
+
+    /// The raw bytes of a file in the container, downloading a placeholder first; nil when absent.
+    private func coordinatedRead(_ url: URL) -> Data? {
         let fm = FileManager.default
         if !fm.fileExists(atPath: url.path) {
-            // Placeholder (`.servers.json.icloud`) → ask for the download and let the coordinated read wait.
-            let placeholder = url.deletingLastPathComponent().appendingPathComponent(".\(Self.fileName).icloud")
-            guard fm.fileExists(atPath: placeholder.path) else { Diag.debug("icloud-drive", "no servers.json in iCloud Drive yet"); return nil }
+            let placeholder = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).icloud")
+            guard fm.fileExists(atPath: placeholder.path) else { return nil }
             try? fm.startDownloadingUbiquitousItem(at: url)
         }
         var coordError: NSError?
-        var result: Snapshot?
-        var readError: Error?
+        var result: Data?
         NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &coordError) { u in
-            do {
-                let data = try Data(contentsOf: u)
-                let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
-                result = try dec.decode(Snapshot.self, from: data)
-            } catch { readError = error }
+            result = try? Data(contentsOf: u)
         }
-        if let e = coordError ?? (readError as NSError?) { Diag.error("icloud-drive", "read servers.json", e); return nil }
-        if let result { Diag.debug("icloud-drive", "servers.json read: \(result.servers.count) server(s), updated \(result.updatedAt.formatted(.iso8601)) by \(result.updatedBy)") }
+        if let coordError { Diag.error("icloud-drive", "read \(url.lastPathComponent)", coordError); return nil }
         return result
     }
 
@@ -133,7 +184,8 @@ actor CloudDocumentsStore {
         NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forDeleting, error: &coordError) { u in
             try? FileManager.default.removeItem(at: u)
         }
-        Diag.info("icloud-drive", "servers.json removed from iCloud Drive")
+        removeLegacy(next: url)
+        Diag.info("icloud-drive", "\(Self.fileName) removed from iCloud Drive")
     }
 
     /// Last modification of the file, for the Settings row.
@@ -143,7 +195,7 @@ actor CloudDocumentsStore {
     }
 }
 
-/// Tells `CloudSync` when servers.json changes in iCloud (another device wrote it).
+/// Tells `CloudSync` when the configuration file changes in iCloud (another device wrote it).
 @MainActor
 final class CloudDocumentsWatcher {
     private let query = NSMetadataQuery()
@@ -153,7 +205,7 @@ final class CloudDocumentsWatcher {
     init(onChange: @escaping () -> Void) {
         self.onChange = onChange
         query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
-        query.predicate = NSPredicate(format: "%K == %@", NSMetadataItemFSNameKey, CloudDocumentsStore.fileName)
+        query.predicate = NSPredicate(format: "%K == %@ OR %K == %@", NSMetadataItemFSNameKey, CloudDocumentsStore.fileName, NSMetadataItemFSNameKey, CloudDocumentsStore.legacyFileName)
         for name in [NSNotification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: query, queue: .main) { [weak self] _ in
                 self?.query.disableUpdates()

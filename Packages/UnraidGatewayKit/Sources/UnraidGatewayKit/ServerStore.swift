@@ -150,17 +150,49 @@ public struct ServerStore: Sendable {
     private static let key = "servers.v1"
     public init() {}
 
+    /// The profiles with their credentials. Since 1.5.6 the defaults hold the profiles **without**
+    /// credentials and the credentials are in this device's Keychain (`KeychainStore.credentials`);
+    /// a list saved by 1.5.3–1.5.5 still has them inline until `moveSecretsToKeychain()` runs.
     public func all() -> [ServerConfig] {
         guard let data = AppGroup.defaults.data(forKey: Self.key) else { return [] }
-        return (try? GatewayJSON.decoder.decode([ServerConfig].self, from: data)) ?? []
+        let list = (try? GatewayJSON.decoder.decode([ServerConfig].self, from: data)) ?? []
+        let keychain = KeychainStore()
+        return list.map { s in
+            guard !s.isDemo, s.apiKey == nil, let c = keychain.credentials(for: s.id) else { return s }
+            return s.applying(c)
+        }
     }
     public func server(id: String) -> ServerConfig? {
         all().first { $0.id == id }
     }
+    /// Saves the list: the credentials go to this device's Keychain, the defaults get the profiles
+    /// without them (1.5.6).
     public func save(_ servers: [ServerConfig]) {
-        if let data = try? GatewayJSON.encoder.encode(servers) {
+        let keychain = KeychainStore()
+        var stored = Set<String>()
+        for s in servers where !s.isDemo {
+            let has = s.apiKey != nil || s.password != nil || s.cloudflareClientSecret != nil
+            if keychain.setCredentials(has ? ProfileCredentials(s) : nil, for: s.id) { stored.insert(s.id) }
+            else { Diag.warning("servers", "\(s.name): the Keychain refused the credentials, kept in the app group") }
+        }
+        // A profile whose credentials the Keychain refused keeps them inline: never lose a credential.
+        if let data = try? GatewayJSON.encoder.encode(servers.map { $0.isDemo || !stored.contains($0.id) ? $0 : $0.withoutSecrets }) {
             AppGroup.defaults.set(data, forKey: Self.key)
         }
+    }
+
+    /// 1.5.6: a list saved by 1.5.3–1.5.5 keeps the credentials inline in the app group defaults.
+    /// Rewriting it moves them to the Keychain and leaves the defaults without secrets. Idempotent;
+    /// called by the app at launch (not by the extensions). Returns the number of profiles moved.
+    @discardableResult
+    public func moveSecretsToKeychain() -> Int {
+        guard let data = AppGroup.defaults.data(forKey: Self.key),
+              let raw = try? GatewayJSON.decoder.decode([ServerConfig].self, from: data) else { return 0 }
+        let inline = raw.filter { !$0.isDemo && ($0.apiKey != nil || $0.password != nil || $0.cloudflareClientSecret != nil) }
+        guard !inline.isEmpty else { return 0 }
+        save(raw)
+        Diag.info("servers", "credentials moved from the app group into the Keychain: \(inline.map(\.name).joined(separator: ", "))")
+        return inline.count
     }
     public func upsert(_ server: ServerConfig) {
         var list = all().filter { $0.id != server.id }
@@ -174,6 +206,7 @@ public struct ServerStore: Sendable {
     public static func decode(_ data: Data) -> [ServerConfig] { (try? GatewayJSON.decoder.decode([ServerConfig].self, from: data)) ?? [] }
     public func remove(id: String) {
         save(all().filter { $0.id != id })
+        KeychainStore().setCredentials(nil, for: id)
     }
 
     /// 1.5.3: credentials move from the Keychain into the profile. For every profile without them,

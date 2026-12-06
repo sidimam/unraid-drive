@@ -15,7 +15,7 @@
 |---|---|---|
 | Your Unraid API key | The server profile (app group, shared only with the app's extensions) | Sent only to your own gateway URL, once per session |
 | Unraid username and password (optional) | The server profile | Sent to your gateway at login; verified by Unraid's Samba |
-| iCloud copy (Settings › iCloud, on by default) | iCloud Key-Value Storage (profiles with credentials) and iCloud Drive `servers.json` (without credentials) | Only when *Sync configuration with iCloud* is on |
+| iCloud copy (Settings › iCloud, on by default) | iCloud Drive `configuration.unraiddrive` (profiles with credentials, encrypted by the app; 1.5.6+), iCloud Key-Value Storage (profiles without credentials and the same encrypted copy for Apple TV), iCloud Keychain (the configuration password) | Only when *Sync configuration with iCloud* is on |
 | Cloudflare service token (optional) | The server profile | Sent as HTTP headers on every request |
 | Session token | Memory of the gateway container | Dies when the container restarts; the app logs in again silently |
 | File contents | Your NAS | Files opened in the Files app are cached on the device like any cloud provider and can be evicted |

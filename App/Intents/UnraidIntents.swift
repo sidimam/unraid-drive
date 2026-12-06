@@ -108,6 +108,8 @@ struct SaveClipboardIntent: AppIntent {
 
 struct UploadFileIntent: AppIntent {
     static var title: LocalizedStringResource = "Upload file to Unraid Drive"
+    /// 1.5.6 (security audit): reading or writing files on the NAS needs the device unlocked.
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
     static var description = IntentDescription("Uploads a file to a share of your Unraid server.")
     @Parameter(title: "File") var file: IntentFile
     @Parameter(title: "Server") var server: ServerEntity?
@@ -127,6 +129,8 @@ struct UploadFileIntent: AppIntent {
 
 struct DownloadFileIntent: AppIntent {
     static var title: LocalizedStringResource = "Get file from Unraid Drive"
+    /// 1.5.6 (security audit): reading or writing files on the NAS needs the device unlocked.
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
     static var description = IntentDescription("Downloads a file from a share of your Unraid server and passes it on.")
     @Parameter(title: "Server") var server: ServerEntity?
     @Parameter(title: "Path", description: "Share and path of the file, e.g. documents/report.pdf") var path: String
@@ -146,6 +150,8 @@ struct DownloadFileIntent: AppIntent {
 
 struct ListFolderIntent: AppIntent {
     static var title: LocalizedStringResource = "List folder on Unraid Drive"
+    /// 1.5.6 (security audit): reading or writing files on the NAS needs the device unlocked.
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresAuthentication }
     static var description = IntentDescription("Returns the names of the files and folders in a share folder.")
     @Parameter(title: "Server") var server: ServerEntity?
     @Parameter(title: "Folder", description: "Share and folder, e.g. documents; empty for the list of shares", default: "") var folder: String

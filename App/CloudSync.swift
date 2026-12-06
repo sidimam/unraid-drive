@@ -4,20 +4,28 @@ import UnraidGatewayKit
 
 /// Optional iCloud synchronisation of the app configuration.
 ///
-/// Since 1.5.3 the profile is self-contained: name, URL, mode, shares **and** credentials (Unraid API
-/// key, Cloudflare service token, Unraid user/password) travel together, so a profile restored on a
-/// new or reinstalled device works right away. Until 1.5.2 the credentials depended on iCloud
-/// Keychain carrying each Keychain item, which often did not happen ("the API key is missing").
-/// - iCloud Key-Value Storage: `servers.v1` (the profiles with their credentials) and
-///   `credentials.v1` (the credentials again, by profile id: older app versions rewrite `servers.v1`
-///   without them and never touch this key).
-/// - iCloud Drive › Unraid Drive › servers.json: the readable copy, **without** credentials.
+/// The profile is self-contained: name, URL, mode, shares **and** credentials travel together, so a
+/// profile restored on a new or reinstalled device works right away. Since 1.5.6 (security audit of
+/// 5 Dec 2026) the credentials reach iCloud **only encrypted**:
+/// - iCloud Drive › Unraid Drive › `configuration.unraiddrive`: the profiles with their credentials,
+///   sealed by `ConfigVault` with the configuration password;
+/// - iCloud Key-Value Storage: `servers.v1` (the profiles **without** credentials, for quick change
+///   notifications) and `config.vault.v1` (the same sealed blob, for Apple TV, which has no iCloud Drive);
+///   `credentials.v1`, written in clear by 1.5.3–1.5.5, is removed at every push;
+/// - iCloud Keychain: the configuration password (`ConfigPassword`), end-to-end encrypted. The first
+///   device generates it; the others find it there, or the user types it (Settings › iCloud).
 /// Nothing leaves the device while the switch is off. The demo server is never synced.
 @MainActor
 final class CloudSync: ObservableObject {
     static let enabledKey = "icloudSync.enabled"
     private static let kvsKey = CloudKeys.servers
     private static let credentialsKey = CloudKeys.credentials
+    private static let vaultKey = CloudKeys.vault
+
+    /// State of the configuration password on this device, for Settings › iCloud.
+    enum PasswordState: Equatable { case ready, missing, wrong, notNeeded }
+    @Published private(set) var passwordState: PasswordState = .notNeeded
+    private let password = ConfigPassword()
 
     @Published private(set) var enabled: Bool
     @Published private(set) var remoteServerCount: Int = 0
@@ -36,8 +44,11 @@ final class CloudSync: ObservableObject {
     #if os(macOS)
     private var folderWatcher: FolderWatcher?
     #endif
-    /// The last snapshot read from servers.json (merged with the Key-Value Store copy).
+    /// The last profiles opened from the encrypted file (or the legacy servers.json), merged with the
+    /// Key-Value Store copy.
     private var documentServers: [ServerConfig] = []
+    /// The profiles opened from the sealed blob in the Key-Value Store.
+    private var vaultServers: [ServerConfig] = []
     /// Called after a pull changed the local list (the model re-registers File Provider domains).
     var onRemoteChange: (() async -> Void)?
 
@@ -63,10 +74,12 @@ final class CloudSync: ObservableObject {
         var byID: [String: ServerConfig] = [:]
         let kvsList = kvs.data(forKey: Self.kvsKey).map(ServerStore.decode) ?? []
         for s in kvsList { byID[s.id] = s }
-        for s in documentServers {
-            if let e = byID[s.id], e.modifiedAt >= s.modifiedAt { continue }
+        for s in documentServers + vaultServers {
+            if let e = byID[s.id], e.modifiedAt >= s.modifiedAt { byID[s.id] = e.mergingSecrets(from: s); continue }
             byID[s.id] = byID[s.id].map { s.mergingSecrets(from: $0) } ?? s
         }
+        // Credentials written in clear by 1.5.3–1.5.5 on another device: still merged (they help a
+        // device still on an old version hand over), removed from iCloud by the next push.
         let creds = kvs.data(forKey: Self.credentialsKey).map(ProfileCredentials.decode) ?? [:]
         for (id, c) in creds { if let s = byID[id] { byID[id] = s.applying(c) } }
         return byID.values.sorted { $0.createdAt < $1.createdAt }
@@ -74,14 +87,34 @@ final class CloudSync: ObservableObject {
 
     private func refreshRemoteCount() { remoteServerCount = remoteServers.count }
 
-    /// Re-reads servers.json from iCloud Drive (off the main thread) and updates the published state.
+    /// Re-reads the encrypted configuration from iCloud Drive (off the main thread) and from the
+    /// Key-Value Store, and updates the published state.
     func refreshDocument() async {
         let store = CloudDocumentsStore.shared
-        let snap = await store.read()
+        let pw = password.get()
+        let result = await store.read(password: pw)
         documentAvailable = await store.isAvailable
         documentDate = await store.modificationDate()
         documentMode = await store.mode
-        documentServers = snap?.servers.filter { !$0.isDemo } ?? []
+        var locked: Bool? = nil
+        switch result {
+        case .opened(let p): documentServers = p.servers.filter { !$0.isDemo }; locked = false
+        case .legacy(let list): documentServers = list.filter { !$0.isDemo }
+        case .locked(let wrong): documentServers = []; locked = true; if wrong { passwordState = .wrong }
+        case .none: documentServers = []
+        }
+        // The sealed copy in the Key-Value Store (the only one Apple TV sees).
+        vaultServers = []
+        if let blob = kvs.data(forKey: Self.vaultKey) {
+            if let pw, let p = try? ConfigVault.open(blob, password: pw) { vaultServers = p.servers.filter { !$0.isDemo }; locked = locked ?? false }
+            else { locked = true }
+        }
+        switch (locked, pw) {
+        case (true?, nil): passwordState = .missing
+        case (true?, _?): if passwordState != .wrong { passwordState = vaultServers.isEmpty && documentServers.isEmpty ? .wrong : .ready }
+        case (_, _?): passwordState = .ready
+        case (_, nil): passwordState = .notNeeded
+        }
         refreshRemoteCount()
         #if os(macOS)
         if documentMode == .syncedFolder, folderWatcher == nil, let url = await store.fileURL() {
@@ -116,6 +149,9 @@ final class CloudSync: ObservableObject {
     func removeCloudCopy() {
         kvs.removeObject(forKey: Self.kvsKey)
         kvs.removeObject(forKey: Self.credentialsKey)
+        kvs.removeObject(forKey: Self.vaultKey)
+        password.remove()
+        passwordState = .notNeeded
         kvs.synchronize()
         documentServers = []
         refreshRemoteCount()
@@ -135,25 +171,72 @@ final class CloudSync: ObservableObject {
             Diag.warning("icloud", "push skipped: local list empty while iCloud holds \(remoteServerCount) server(s)")
             return
         }
-        if let data = ServerStore.encode(servers) {
+        // The Key-Value Store gets the profiles without credentials, and never again the clear
+        // credentials of 1.5.3–1.5.5 (`credentials.v1`).
+        if let data = ServerStore.encode(servers.map(\.withoutSecrets)) {
             kvs.set(data, forKey: Self.kvsKey)
-            // Credentials again on their own key, merged with what is there: a profile this device
-            // has without credentials (still arriving) must not erase those another device saved.
-            var creds = kvs.data(forKey: Self.credentialsKey).map(ProfileCredentials.decode) ?? [:]
-            for (id, c) in ProfileCredentials.map(servers) where (creds[id]?.modifiedAt ?? .distantPast) <= (c.modifiedAt ?? .distantPast) || creds[id]?.apiKey == nil { creds[id] = c }
-            creds = creds.filter { id, _ in servers.contains { $0.id == id } || remoteServers.contains { $0.id == id } }
-            if let cd = ProfileCredentials.encode(creds) { kvs.set(cd, forKey: Self.credentialsKey) }
+            kvs.removeObject(forKey: Self.credentialsKey)
             kvs.synchronize()
             lastSync = Date()
             refreshRemoteCount()
-            Diag.debug("icloud", "pushed \(servers.count) profile(s), \(servers.filter(\.hasCredentials).count) with credentials")
         }
-        // The readable copy in iCloud Drive › Unraid Drive › servers.json: never the credentials.
-        let readable = servers.map(\.withoutSecrets)
+        // The credentials travel only inside the encrypted configuration. The state of the copy in
+        // iCloud is read first: a new password is generated only when there is no encrypted copy.
         Task { [weak self] in
-            do { try await CloudDocumentsStore.shared.write(readable) } catch { await MainActor.run { self?.lastError = "iCloud Drive: \(error.localizedDescription)" } }
-            await self?.refreshDocument()
+            guard let self else { return }
+            await self.refreshDocument()
+            guard let pw = self.configurationPassword() else {
+                Diag.warning("vault", "configuration not saved to iCloud: an encrypted copy exists and this device does not have its password yet")
+                return
+            }
+            // A profile this device has without credentials (still arriving) must not erase those
+            // another device saved in the encrypted copy.
+            let remote = self.remoteServers
+            let sealed = servers.map { s in remote.first { $0.id == s.id }.map { s.mergingSecrets(from: $0) } ?? s }
+            do {
+                let blob = try await CloudDocumentsStore.shared.write(sealed, password: pw)
+                await MainActor.run {
+                    self.kvs.set(blob, forKey: Self.vaultKey); self.kvs.synchronize()
+                    Diag.debug("icloud", "pushed \(servers.count) profile(s), \(servers.filter(\.hasCredentials).count) with credentials, encrypted")
+                }
+            } catch { await MainActor.run { self.lastError = "iCloud Drive: \(error.localizedDescription)" } }
+            await self.refreshDocument()
         }
+    }
+
+    // MARK: Configuration password (1.5.6)
+
+    /// The password to seal the configuration with: the one in iCloud Keychain; when there is none,
+    /// a new one — but only if iCloud holds no encrypted copy this device cannot open (it would
+    /// lock the other devices out). Nil means "wait for iCloud Keychain, or for the user to type it".
+    private func configurationPassword() -> String? {
+        if let pw = password.get() { return pw }
+        guard passwordState == .notNeeded, kvs.data(forKey: Self.vaultKey) == nil else { return nil }
+        let pw = ConfigVault.generatePassword()
+        do { try password.set(pw) } catch { Diag.error("vault", "cannot store the configuration password", error); return nil }
+        Diag.info("vault", "new configuration password generated and stored in iCloud Keychain")
+        passwordState = .ready
+        return pw
+    }
+
+    /// The password, for Settings (shown after the device owner authenticates).
+    func revealPassword() -> String? { password.get() }
+
+    /// The user typed the password (read in Passwords or Settings on another device): accepted only
+    /// if it opens the copy in iCloud; then stored in iCloud Keychain and the configuration merged.
+    func enterPassword(_ typed: String) async -> Bool {
+        let candidate = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !candidate.isEmpty else { return false }
+        var opens = false
+        if let blob = kvs.data(forKey: Self.vaultKey), (try? ConfigVault.open(blob, password: candidate)) != nil { opens = true }
+        if !opens, case .opened = await CloudDocumentsStore.shared.read(password: candidate) { opens = true }
+        guard opens else { Diag.warning("vault", "typed configuration password does not open the iCloud copy"); return false }
+        do { try password.set(candidate) } catch { return false }
+        passwordState = .ready
+        Diag.info("vault", "configuration password entered by the user")
+        await pull()
+        push()
+        return true
     }
 
     /// Merges the iCloud list into the local one: unknown ids are added, known ids take the

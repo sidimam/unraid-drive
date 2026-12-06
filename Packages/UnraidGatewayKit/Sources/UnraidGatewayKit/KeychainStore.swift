@@ -67,6 +67,29 @@ public struct KeychainStore: Sendable {
         }
     }
 
+    // MARK: Profile credentials (1.5.6) — this device only, never synchronised
+
+    /// The credentials of a profile on this device. Since 1.5.6 they are no longer in the app group
+    /// defaults (readable in backups and, on the Mac, in the group container) nor in iCloud Key-Value
+    /// Storage: here, `AfterFirstUnlockThisDeviceOnly`, shared with the extensions through the access
+    /// group. Other devices get them from the encrypted configuration in iCloud (`ConfigVault`).
+    public func credentials(for serverID: String) -> ProfileCredentials? {
+        guard let text = get(account: serverID + ".creds") else { return nil }
+        return try? GatewayJSON.decoder.decode(ProfileCredentials.self, from: Data(text.utf8))
+    }
+    /// Stores (or, with nil, deletes) the credentials. Returns false when the Keychain refused them:
+    /// the caller then keeps them where they were rather than losing them.
+    @discardableResult
+    public func setCredentials(_ c: ProfileCredentials?, for serverID: String) -> Bool {
+        guard let c, c.apiKey != nil || c.password != nil || c.cloudflareClientSecret != nil else {
+            for sync in [false, true] { SecItemDelete(query(serverID + ".creds", synchronizable: sync) as CFDictionary) }
+            return true
+        }
+        guard let data = try? GatewayJSON.encoder.encode(c), let text = String(data: data, encoding: .utf8) else { return false }
+        if get(account: serverID + ".creds") == text { return true }
+        do { try set(text, account: serverID + ".creds", synchronizable: false); return true } catch { return false }
+    }
+
     // MARK: Cached gateway session (1.5.1) — this device only, never synchronised
 
     public func set(session: CachedSession, for serverID: String) {
@@ -83,7 +106,7 @@ public struct KeychainStore: Sendable {
 
     // MARK: Plumbing
 
-    private func accounts(_ serverID: String) -> [String] { [serverID, serverID + ".cf-id", serverID + ".cf-secret", serverID + ".user", serverID + ".pass", serverID + ".session"] }
+    private func accounts(_ serverID: String) -> [String] { [serverID, serverID + ".cf-id", serverID + ".cf-secret", serverID + ".user", serverID + ".pass", serverID + ".session", serverID + ".creds"] }
 
     private func query(_ account: String, synchronizable: Bool) -> [String: Any] {
         [

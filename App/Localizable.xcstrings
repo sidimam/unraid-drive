@@ -1482,42 +1482,42 @@
         }
       }
     },
-    "Apple grants an iCloud Drive folder only to App Store apps: this Homebrew build reads and writes the servers.json that iCloud Drive syncs from your other devices, and always keeps the list in iCloud key-value storage.": {
+    "Apple grants an iCloud Drive folder only to App Store apps: this Homebrew build reads and writes the encrypted configuration that iCloud Drive syncs from your other devices, and always keeps an encrypted copy in iCloud key-value storage.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تمنح Apple مجلد iCloud Drive لتطبيقات App Store فقط: يقرأ إصدار Homebrew هذا ويكتب ملف servers.json الذي يزامنه iCloud Drive من أجهزتك الأخرى، ويحتفظ دائمًا بالقائمة في مخزن القيم والمفاتيح في iCloud."
+            "value": "لا تمنح Apple مجلد iCloud Drive إلا لتطبيقات App Store: يقرأ إصدار Homebrew هذا الإعدادات المشفرة التي يزامنها iCloud Drive من أجهزتك الأخرى ويكتبها، ويحتفظ دائمًا بنسخة مشفرة في تخزين المفاتيح والقيم في iCloud."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple gewährt einen iCloud-Drive-Ordner nur App-Store-Apps: diese Homebrew-Version liest und schreibt die servers.json, die iCloud Drive von deinen anderen Geräten synchronisiert, und hält die Liste immer im iCloud-Schlüssel-Wert-Speicher."
+            "value": "Apple gewährt einen iCloud-Drive-Ordner nur App-Store-Apps: Diese Homebrew-Version liest und schreibt die verschlüsselte Konfiguration, die iCloud Drive von deinen anderen Geräten synchronisiert, und behält immer eine verschlüsselte Kopie im iCloud-Schlüssel-Wert-Speicher."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple concede una carpeta de iCloud Drive solo a las apps del App Store: esta versión Homebrew lee y escribe el servers.json que iCloud Drive sincroniza desde tus otros dispositivos, y mantiene siempre la lista en el almacenamiento clave-valor de iCloud."
+            "value": "Apple concede una carpeta de iCloud Drive solo a las apps de la App Store: esta versión de Homebrew lee y escribe la configuración cifrada que iCloud Drive sincroniza desde tus otros dispositivos, y siempre guarda una copia cifrada en el almacenamiento clave-valor de iCloud."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple n’accorde un dossier iCloud Drive qu’aux apps de l’App Store : cette version Homebrew lit et écrit le servers.json qu’iCloud Drive synchronise depuis vos autres appareils, et garde toujours la liste dans le stockage clé-valeur d’iCloud."
+            "value": "Apple n’accorde un dossier iCloud Drive qu’aux apps de l’App Store : cette version Homebrew lit et écrit la configuration chiffrée qu’iCloud Drive synchronise depuis vos autres appareils, et garde toujours une copie chiffrée dans le stockage clé-valeur d’iCloud."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple concede una cartella iCloud Drive solo alle app dell’App Store: questa versione Homebrew legge e scrive il servers.json che iCloud Drive sincronizza dagli altri tuoi dispositivi, e tiene sempre l’elenco nell’archivio chiave-valore di iCloud."
+            "value": "Apple concede una cartella di iCloud Drive solo alle app dell’App Store: questa versione Homebrew legge e scrive la configurazione cifrata che iCloud Drive sincronizza dagli altri dispositivi, e tiene sempre una copia cifrata nell’archivio chiave-valore di iCloud."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 仅向 App Store 应用授予 iCloud 云盘文件夹：此 Homebrew 版本读写 iCloud 云盘从你其他设备同步来的 servers.json，并始终把列表保存在 iCloud 键值存储中。"
+            "value": "Apple 仅向 App Store 应用提供 iCloud 云盘文件夹：此 Homebrew 版本读取和写入 iCloud 云盘从你其他设备同步的加密配置，并始终在 iCloud 键值存储中保留一份加密副本。"
           }
         }
       }
@@ -2001,6 +2001,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择一个共享"
+          }
+        }
+      }
+    },
+    "Configuration password": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كلمة سر الإعدادات"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfigurationspasswort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña de la configuración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe de la configuration"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password della configurazione"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置密码"
+          }
+        }
+      }
+    },
+    "Configuration password needed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مطلوب كلمة سر الإعدادات"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfigurationspasswort erforderlich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se necesita la contraseña de la configuración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe de la configuration requis"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serve la password della configurazione"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要配置密码"
           }
         }
       }
@@ -9676,6 +9756,46 @@
         }
       }
     },
+    "Not encrypted (http): use it only on your home network.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير مشفر (http): استخدمه على شبكة المنزل فقط."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verschlüsselt (http): nur im Heimnetz verwenden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cifrar (http): úsalo solo en la red de casa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non chiffré (http) : à utiliser uniquement sur le réseau domestique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non cifrato (http): usalo solo sulla rete di casa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未加密（http）：仅在家庭网络中使用。"
+          }
+        }
+      }
+    },
     "Nothing found at %@.": {
       "localizations": {
         "ar": {
@@ -10036,6 +10156,46 @@
         }
       }
     },
+    "On the Apple TV open Unraid Drive: it shows an 8-character code. Enter it here and choose what to send. The credentials travel encrypted with the code; the TV connects through your unraid-gateway with your own permissions.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح Unraid Drive على Apple TV: يعرض رمزًا من 8 أحرف. أدخله هنا واختر ما تريد إرساله. تنتقل بيانات الاعتماد مشفرة بالرمز؛ ويتصل التلفزيون عبر unraid-gateway بصلاحياتك أنت."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Unraid Drive auf dem Apple TV: Es zeigt einen 8-stelligen Code. Gib ihn hier ein und wähle, was gesendet wird. Die Zugangsdaten werden mit dem Code verschlüsselt übertragen; das TV verbindet sich über dein unraid-gateway mit deinen eigenen Rechten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el Apple TV abre Unraid Drive: muestra un código de 8 caracteres. Escríbelo aquí y elige qué enviar. Las credenciales viajan cifradas con el código; el TV se conecta a través de tu unraid-gateway con tus propios permisos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur l’Apple TV, ouvrez Unraid Drive : un code de 8 caractères s’affiche. Saisissez-le ici et choisissez quoi envoyer. Les identifiants voyagent chiffrés avec le code ; la TV se connecte via votre unraid-gateway avec vos propres droits."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sulla Apple TV apri Unraid Drive: mostra un codice di 8 caratteri. Inseriscilo qui e scegli cosa inviare. Le credenziali viaggiano cifrate con il codice; la TV si collega tramite il tuo unraid-gateway con i tuoi permessi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Apple TV 上打开 Unraid Drive：它会显示一个 8 位字符的代码。在此输入并选择要发送的内容。凭据使用该代码加密传输；电视通过你的 unraid-gateway 以你自己的权限连接。"
+          }
+        }
+      }
+    },
     "On Unraid, add the unraid-gateway container from Community Applications (or the template URL in the project README). Map the shares you want under /data/<name>. Nothing else runs on the server.": {
       "localizations": {
         "ar": {
@@ -10112,46 +10272,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 Unraid 上，通过项目 README 中的模板 URL 添加 unraid-gateway 容器。把想在手机上使用的共享映射到 /data/<名称>。服务器上不需要运行其他任何东西。"
-          }
-        }
-      }
-    },
-    "On the Apple TV open Unraid Drive: it shows a 6-digit code. Enter it here and choose what to send. The credentials travel encrypted with the code; the TV connects through your unraid-gateway with your own permissions.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "على Apple TV افتح Unraid Drive: سيعرض رمزًا من 6 أرقام. أدخله هنا واختر ما تريد إرساله. تنتقل بيانات الاعتماد مشفّرة بالرمز؛ يتصل التلفاز عبر unraid-gateway الخاص بك بصلاحياتك."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnen Sie auf dem Apple TV Unraid Drive: es zeigt einen 6-stelligen Code. Geben Sie ihn hier ein und wählen Sie, was gesendet wird. Die Zugangsdaten reisen mit dem Code verschlüsselt; das TV verbindet sich über Ihr unraid-gateway mit Ihren eigenen Rechten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En el Apple TV abre Unraid Drive: muestra un código de 6 dígitos. Introdúcelo aquí y elige qué enviar. Las credenciales viajan cifradas con el código; el TV se conecta a través de tu unraid-gateway con tus permisos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur l'Apple TV, ouvrez Unraid Drive : un code à 6 chiffres s'affiche. Saisissez-le ici et choisissez quoi envoyer. Les identifiants voyagent chiffrés avec le code ; la TV se connecte via votre unraid-gateway avec vos propres droits."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sull'Apple TV apri Unraid Drive: mostra un codice di 6 cifre. Inseriscilo qui e scegli cosa inviare. Le credenziali viaggiano cifrate con il codice; la TV si collega tramite il tuo unraid-gateway con i tuoi permessi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Apple TV 上打开 Unraid Drive：它会显示一个 6 位代码。在此输入并选择要发送的内容。凭据以该代码加密传输；电视通过你的 unraid-gateway 以你自己的权限连接。"
           }
         }
       }
@@ -10432,6 +10552,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开系统设置"
+          }
+        }
+      }
+    },
+    "Open the iCloud configuration": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح إعدادات iCloud"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud-Konfiguration öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la configuración de iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la configuration iCloud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri la configurazione di iCloud"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 iCloud 配置"
           }
         }
       }
@@ -10832,6 +10992,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开偏好设置以注册位置。"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كلمة السر"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码"
           }
         }
       }
@@ -14898,6 +15098,86 @@
         }
       }
     },
+    "Show the configuration password": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار كلمة سر الإعدادات"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfigurationspasswort anzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la contraseña de la configuración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le mot de passe de la configuration"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra la password della configurazione"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示配置密码"
+          }
+        }
+      }
+    },
+    "Show the password": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار كلمة السر"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwort anzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la contraseña"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le mot de passe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra la password"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示密码"
+          }
+        }
+      }
+    },
     "Size": {
       "localizations": {
         "ar": {
@@ -16132,6 +16412,86 @@
         }
       }
     },
+    "The configuration in iCloud Drive › Unraid Drive is encrypted with this password, together with the credentials of every profile. It is kept in iCloud Keychain, end-to-end encrypted, so your devices open the configuration by themselves. Type it only on a device that does not have it, such as an Apple TV or a device without iCloud Keychain.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعدادات في iCloud Drive › Unraid Drive مشفرة بكلمة السر هذه مع بيانات اعتماد كل ملف شخصي. تُحفظ في سلسلة مفاتيح iCloud المشفرة من طرف إلى طرف، فتفتح أجهزتك الإعدادات تلقائيًا. أدخلها فقط على جهاز لا يملكها، مثل Apple TV أو جهاز بدون سلسلة مفاتيح iCloud."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Konfiguration in iCloud Drive › Unraid Drive ist mit diesem Passwort verschlüsselt, zusammen mit den Zugangsdaten jedes Profils. Es liegt im iCloud-Schlüsselbund, Ende-zu-Ende-verschlüsselt, sodass deine Geräte die Konfiguration selbst öffnen. Gib es nur auf einem Gerät ein, das es nicht hat, etwa einem Apple TV oder einem Gerät ohne iCloud-Schlüsselbund."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La configuración de iCloud Drive › Unraid Drive está cifrada con esta contraseña, junto con las credenciales de cada perfil. Se guarda en el Llavero de iCloud, con cifrado de extremo a extremo, así tus dispositivos abren la configuración solos. Escríbela solo en un dispositivo que no la tenga, como un Apple TV o un dispositivo sin Llavero de iCloud."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La configuration dans iCloud Drive › Unraid Drive est chiffrée avec ce mot de passe, avec les identifiants de chaque profil. Il est conservé dans le trousseau iCloud, chiffré de bout en bout, pour que vos appareils ouvrent la configuration d’eux-mêmes. Saisissez-le seulement sur un appareil qui ne l’a pas, comme une Apple TV ou un appareil sans trousseau iCloud."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La configurazione in iCloud Drive › Unraid Drive è cifrata con questa password, insieme alle credenziali di ogni profilo. La password è nel Portachiavi iCloud, cifrato end-to-end, così i tuoi dispositivi aprono la configurazione da soli. Inseriscila solo su un dispositivo che non ce l’ha, come una Apple TV o un dispositivo senza Portachiavi iCloud."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 云盘 › Unraid Drive 中的配置连同每个配置文件的凭据都用此密码加密。密码保存在端到端加密的 iCloud 钥匙串中，因此你的设备会自行打开配置。仅在没有该密码的设备上输入，例如 Apple TV 或未开启 iCloud 钥匙串的设备。"
+          }
+        }
+      }
+    },
+    "The configuration in iCloud is encrypted. Type its password, shown on your iPhone, iPad or Mac in Settings › iCloud › Configuration password, or enter this code there in Settings › Pair an Apple TV.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعدادات في iCloud مشفرة. أدخل كلمة سرها الظاهرة على iPhone أو iPad أو Mac في الإعدادات › iCloud › كلمة سر الإعدادات، أو أدخل هذا الرمز هناك في الإعدادات › إقران Apple TV."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Konfiguration in iCloud ist verschlüsselt. Gib ihr Passwort ein (auf iPhone, iPad oder Mac unter Einstellungen › iCloud › Konfigurationspasswort) oder gib dort diesen Code unter Einstellungen › Apple TV koppeln ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La configuración de iCloud está cifrada. Escribe su contraseña, que aparece en el iPhone, iPad o Mac en Ajustes › iCloud › Contraseña de la configuración, o introduce allí este código en Ajustes › Enlazar un Apple TV."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La configuration dans iCloud est chiffrée. Saisissez son mot de passe, affiché sur l’iPhone, l’iPad ou le Mac dans Réglages › iCloud › Mot de passe de la configuration, ou saisissez-y ce code dans Réglages › Associer une Apple TV."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La configurazione in iCloud è cifrata. Inserisci la sua password, che trovi su iPhone, iPad o Mac in Impostazioni › iCloud › Password della configurazione, oppure inserisci lì questo codice in Impostazioni › Abbina una Apple TV."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 中的配置已加密。请输入其密码（可在 iPhone、iPad 或 Mac 的“设置 › iCloud › 配置密码”中查看），或在那里的“设置 › 配对 Apple TV”中输入此代码。"
+          }
+        }
+      }
+    },
     "The Files app forgets everything it cached for this server and reads the shares again from the gateway. Files created in the Files app that were never uploaded are lost. Use it when Files keeps showing folders that no longer exist.": {
       "localizations": {
         "ar": {
@@ -17328,6 +17688,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要服务器端 unraid-gateway 0.6 或更高版本。"
+          }
+        }
+      }
+    },
+    "This password does not open the configuration saved in iCloud.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كلمة السر هذه لا تفتح الإعدادات المحفوظة في iCloud."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Passwort öffnet die in iCloud gespeicherte Konfiguration nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta contraseña no abre la configuración guardada en iCloud."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce mot de passe n’ouvre pas la configuration enregistrée dans iCloud."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa password non apre la configurazione salvata in iCloud."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此密码无法打开存储在 iCloud 中的配置。"
           }
         }
       }
@@ -18851,6 +19251,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "此版本的新功能"
+          }
+        }
+      }
+    },
+    "When on, each profile — name, URL, connection mode, shares to show and its credentials — is saved in your iCloud, encrypted, so a new or reinstalled device gets it complete. After restoring or replacing a device, Restore brings the profiles back and registers this device on each gateway. Turning sync off keeps the copies in iCloud for the other devices. The demo server is never synced.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عند التفعيل، يُحفظ كل ملف شخصي — الاسم والعنوان ووضع الاتصال والمشاركات المعروضة وبيانات اعتماده — مشفرًا في iCloud، فيحصل عليه الجهاز الجديد أو المعاد تثبيته كاملًا. بعد استعادة جهاز أو استبداله، يعيد زر الاستعادة الملفات الشخصية ويسجل هذا الجهاز على كل بوابة. إيقاف المزامنة يُبقي النسخ في iCloud للأجهزة الأخرى. لا تتم مزامنة خادم العرض أبدًا."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn aktiviert, wird jedes Profil — Name, URL, Verbindungsart, anzuzeigende Freigaben und seine Zugangsdaten — verschlüsselt in deiner iCloud gespeichert, damit ein neues oder neu installiertes Gerät es vollständig erhält. Nach dem Wiederherstellen oder Ersetzen eines Geräts holt „Wiederherstellen“ die Profile zurück und registriert dieses Gerät bei jedem Gateway. Das Ausschalten der Synchronisierung behält die Kopien in iCloud für die anderen Geräte. Der Demo-Server wird nie synchronisiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si está activado, cada perfil — nombre, URL, modo de conexión, recursos compartidos que mostrar y sus credenciales — se guarda cifrado en tu iCloud, para que un dispositivo nuevo o reinstalado lo reciba completo. Tras restaurar o sustituir un dispositivo, Restaurar recupera los perfiles y registra este dispositivo en cada gateway. Desactivar la sincronización conserva las copias en iCloud para los demás dispositivos. El servidor de demostración nunca se sincroniza."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé, chaque profil — nom, URL, mode de connexion, partages à afficher et ses identifiants — est enregistré chiffré dans votre iCloud, pour qu’un appareil neuf ou réinstallé le reçoive complet. Après la restauration ou le remplacement d’un appareil, Restaurer rapporte les profils et enregistre cet appareil sur chaque passerelle. Désactiver la synchronisation conserve les copies dans iCloud pour les autres appareils. Le serveur de démonstration n’est jamais synchronisé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se attivo, ogni profilo — nome, URL, modalità di connessione, share da mostrare e credenziali — viene salvato nel tuo iCloud, cifrato, così un dispositivo nuovo o reinstallato lo riceve completo. Dopo il ripristino o la sostituzione di un dispositivo, Ripristina riporta i profili e registra questo dispositivo su ogni gateway. Disattivare la sincronizzazione lascia le copie in iCloud per gli altri dispositivi. Il server demo non viene mai sincronizzato."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后，每个配置文件（名称、URL、连接方式、要显示的共享及其凭据）都会加密保存在你的 iCloud 中，新设备或重新安装的设备可完整获取。恢复或更换设备后，“恢复”会取回配置文件并在每个网关上注册此设备。关闭同步会为其他设备保留 iCloud 中的副本。演示服务器从不同步。"
           }
         }
       }
@@ -26246,46 +26686,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "تحتفظ الأجهزة الأخرى بإعداداتها؛ تُحذف النسخة المشتركة في iCloud فقط (الملفات الشخصية وبيانات اعتمادها)."
-          }
-        }
-      }
-    },
-    "When on, each profile — name, URL, connection mode, shares to show and its credentials (Unraid API key, Cloudflare service token, Unraid user and password) — is saved in your iCloud, so a new or reinstalled device gets it complete. The readable servers.json in iCloud Drive › Unraid Drive has everything but the credentials. After restoring or replacing a device, Restore brings the profiles back and registers this device on each gateway. Turning sync off keeps the copies in iCloud for the other devices. The demo server is never synced.": {
-      "localizations": {
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se attiva, ogni profilo — nome, URL, modalità di connessione, condivisioni da mostrare e le sue credenziali (API key di Unraid, service token Cloudflare, utente e password Unraid) — viene salvato nel tuo iCloud, così un dispositivo nuovo o reinstallato lo ritrova completo. Il servers.json leggibile in iCloud Drive › Unraid Drive contiene tutto tranne le credenziali. Dopo il ripristino o la sostituzione di un dispositivo, Ripristina riporta i profili e registra questo dispositivo su ogni gateway. Disattivando la sincronizzazione le copie in iCloud restano per gli altri dispositivi. Il server demo non viene mai sincronizzato."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si está activada, cada perfil — nombre, URL, modo de conexión, recursos compartidos que mostrar y sus credenciales (clave API de Unraid, token de servicio de Cloudflare, usuario y contraseña de Unraid) — se guarda en tu iCloud, de modo que un dispositivo nuevo o reinstalado lo recibe completo. El servers.json legible en iCloud Drive › Unraid Drive lo contiene todo salvo las credenciales. Tras restaurar o sustituir un dispositivo, Restaurar recupera los perfiles y registra este dispositivo en cada gateway. Al desactivar la sincronización, las copias en iCloud se conservan para los demás dispositivos. El servidor de demostración nunca se sincroniza."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si elle est activée, chaque profil — nom, URL, mode de connexion, partages à afficher et ses identifiants (clé API Unraid, jeton de service Cloudflare, utilisateur et mot de passe Unraid) — est enregistré dans votre iCloud, si bien qu’un appareil neuf ou réinstallé le retrouve complet. Le servers.json lisible dans iCloud Drive › Unraid Drive contient tout sauf les identifiants. Après la restauration ou le remplacement d’un appareil, Restaurer ramène les profils et enregistre cet appareil sur chaque passerelle. Désactiver la synchronisation conserve les copies dans iCloud pour les autres appareils. Le serveur de démonstration n’est jamais synchronisé."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wenn aktiviert, wird jedes Profil — Name, URL, Verbindungsmodus, anzuzeigende Freigaben und seine Zugangsdaten (Unraid-API-Schlüssel, Cloudflare-Service-Token, Unraid-Benutzer und -Passwort) — in deinem iCloud gespeichert, sodass ein neues oder neu installiertes Gerät es vollständig erhält. Die lesbare servers.json in iCloud Drive › Unraid Drive enthält alles außer den Zugangsdaten. Nach dem Wiederherstellen oder Ersetzen eines Geräts holt „Wiederherstellen“ die Profile zurück und registriert dieses Gerät bei jedem Gateway. Beim Ausschalten bleiben die Kopien in iCloud für die anderen Geräte erhalten. Der Demo-Server wird nie synchronisiert."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开启后，每个配置文件——名称、URL、连接方式、要显示的共享及其凭据（Unraid API 密钥、Cloudflare 服务令牌、Unraid 用户名和密码）——都会保存在你的 iCloud 中，新设备或重装后的设备即可获得完整配置。iCloud 云盘 › Unraid Drive 中可读的 servers.json 包含除凭据外的所有内容。恢复或更换设备后，“恢复”会带回配置文件并在每个网关上注册本设备。关闭同步会为其他设备保留 iCloud 中的副本。演示服务器从不同步。"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عند التفعيل، يُحفظ كل ملف شخصي — الاسم وعنوان URL ووضع الاتصال والمشاركات المعروضة وبيانات اعتماده (مفتاح Unraid API ورمز خدمة Cloudflare واسم مستخدم Unraid وكلمة مروره) — في iCloud الخاص بك، فيحصل عليه أي جهاز جديد أو مُعاد تثبيته كاملًا. يحتوي ملف servers.json المقروء في iCloud Drive › Unraid Drive على كل شيء عدا بيانات الاعتماد. بعد استعادة جهاز أو استبداله، يعيد «استعادة» الملفات الشخصية ويسجّل هذا الجهاز على كل بوابة. إيقاف المزامنة يُبقي النسخ في iCloud للأجهزة الأخرى. لا تتم مزامنة الخادم التجريبي أبدًا."
           }
         }
       }
