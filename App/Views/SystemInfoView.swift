@@ -35,7 +35,7 @@ struct SystemInfoView: View {
                 }
                 Section(header: SectionTitle("Memory")) {
                     if let total = i.installedMemory { row("Installed", bytes(total)) }
-                    if let m = i.metrics?.memory, let used = m.used, let total = m.total { row("In use", bytes(used) + " / " + bytes(total)) }
+                    if let m = i.metrics?.memory, let used = m.inUse, let total = m.total { row("In use", bytes(used) + " / " + bytes(total)) }
                     if let modules = i.info?.memory?.layout, !modules.isEmpty {
                         ForEach(Array(modules.enumerated()), id: \.offset) { n, m in
                             LabeledContent("Module \(n + 1)") {

@@ -13,7 +13,7 @@ public struct SystemInfo: Decodable, Sendable {
              versions { core { unraid kernel api } }
              devices { gpu { id type vendorname productid class } }
              networkInterfaces { name macAddress mtu speed operstate type ipAddress } }
-      metrics { memory { used total } } }
+      metrics { memory { used total available } } }
     """
 
     public struct Info: Decodable, Sendable {
@@ -43,7 +43,15 @@ public struct SystemInfo: Decodable, Sendable {
         }
     }
     public struct Metrics: Decodable, Sendable { public var memory: Memory?
-        public struct Memory: Decodable, Sendable { public var used: Int64?; public var total: Int64? } }
+        public struct Memory: Decodable, Sendable {
+            public var used: Int64?; public var total: Int64?; public var available: Int64?
+            public init(used: Int64? = nil, total: Int64? = nil, available: Int64? = nil) { self.used = used; self.total = total; self.available = available }
+            /// Memory really taken: total − available. Unraid's `used` is total − free, so it also counts the file cache
+            /// and the ZFS ARC (61 of 62 GB on a NAS whose dashboard says 25 %); it is only the fallback.
+            public var inUse: Int64? {
+                if let t = total, let a = available, a > 0, a <= t { return t - a }
+                return used
+            } } }
 
     public var info: Info?
     public var metrics: Metrics?

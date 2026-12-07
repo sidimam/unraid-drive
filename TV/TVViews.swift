@@ -612,7 +612,7 @@ struct TVSystemInfoView: View {
                     }
                     Section("Memory") {
                         if let total = i.installedMemory { LabeledContent("Installed", value: bytes(total)) }
-                        if let m = i.metrics?.memory, let used = m.used, let total = m.total { LabeledContent("In use", value: bytes(used) + " / " + bytes(total)) }
+                        if let m = i.metrics?.memory, let used = m.inUse, let total = m.total { LabeledContent("In use", value: bytes(used) + " / " + bytes(total)) }
                     }
                     if let b = i.info?.baseboard { Section("Mainboard") { LabeledContent("Model", value: [b.manufacturer, b.model].compactMap { $0 }.joined(separator: " ")) } }
                     if let v = i.info?.versions?.core { Section("Versions") { LabeledContent("Unraid", value: v.unraid ?? "—"); LabeledContent("Unraid API", value: v.api ?? "—") } }

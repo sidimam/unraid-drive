@@ -81,3 +81,16 @@ final class TVPairingTests: XCTestCase {
         XCTAssertThrowsError(try TVPairing.decrypt(blob, code: "ABCD2346"))
     }
 }
+
+final class SystemInfoMemoryTests: XCTestCase {
+    /// The NAS on 7 Dec 2026: Unraid's used = total − free (64.9 GB), available 50.1 GB, dashboard 25 %.
+    func testInUseIsTotalMinusAvailable() throws {
+        let json = #"{"metrics":{"memory":{"used":64875671552,"total":66775457792,"available":50058665984}}}"#
+        let info = try JSONDecoder().decode(SystemInfo.self, from: Data(json.utf8))
+        XCTAssertEqual(info.metrics?.memory?.inUse, 66775457792 - 50058665984)
+    }
+    func testInUseFallsBackToUsed() {
+        XCTAssertEqual(SystemInfo.Metrics.Memory(used: 10, total: 100).inUse, 10)
+        XCTAssertEqual(SystemInfo.Metrics.Memory(used: 10, total: 100, available: 200).inUse, 10)
+    }
+}

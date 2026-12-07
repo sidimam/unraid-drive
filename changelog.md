@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Memory in use is right.** System information › Memory › *In use* showed Unraid's `metrics.memory.used`, which is total minus free and so counts the file cache and the ZFS ARC: 61 of 62 GB on a NAS whose dashboard says 25 %. The query now also asks for `available` and the row shows total − available (`SystemInfo.Metrics.Memory.inUse`, used by `SystemInfoView` and the Apple TV system sheet; `used` stays the fallback). The dashboard's Memory gauge already used `percentTotal` and was right. Same fix as unraid-gateway 0.18.5 for its web UI. Tests: `SystemInfoMemoryTests` (real NAS values, fallback). Verified on the iPad simulator against the real gateway: *In use* 16.08 GB / 62.19 GB, like Unraid's dashboard; tvOS and macOS build.
+
 ## 1.5.6 (build 51) — 2026-12-06
 
 Security release, from the audit of 5 December 2026.
