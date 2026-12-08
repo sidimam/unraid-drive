@@ -261,12 +261,12 @@ struct ServerDetailView: View {
     private func shareRow(_ s: Dashboard.Share) -> some View {
         let used = bytes((s.used ?? 0) * 1024)
         return VStack(alignment: .leading, spacing: 2) {
-            HStack { Text(s.name); Spacer(); Text(used + " used").foregroundStyle(.secondary).font(.callout) }
+            HStack { Text(s.name); Spacer(); Text("\(used) used").foregroundStyle(.secondary).font(.callout) }
             if let c = s.comment, !c.isEmpty { Text(c).font(.caption).foregroundStyle(.secondary) }
         }
     }
 
-    private func gauge(_ title: String, _ percent: Double) -> some View {
+    private func gauge(_ title: LocalizedStringKey, _ percent: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack { Text(title); Spacer(); Text("\(Int(percent.rounded()))%").foregroundStyle(.secondary) }.font(.callout)
             ProgressView(value: min(max(percent, 0), 100), total: 100).tint(percent > 90 ? .red : (percent > 75 ? .orange : AppIconColor.currentTint))

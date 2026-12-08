@@ -2,6 +2,14 @@
 
 All notable changes to Unraid Drive. The server side has its own changelog in [unraid-gateway](https://github.com/sidimam/unraid-gateway/wiki/Changelog).
 
+## 1.5.7 (build 52) — 2026-12-08
+
+Maintenance release.
+
+- **Memory in use is right.** System information › Memory › *In use* showed Unraid's `metrics.memory.used`, which is total minus free and so counts the file cache and the ZFS ARC (61 of 62 GB on a NAS whose dashboard says 25 %). It now shows total − available, on iPhone, iPad, Vision Pro, Mac and Apple TV. The dashboard's Memory gauge was already right. Same fix as unraid-gateway 0.18.5 for its web UI.
+- **Dashboard in your language.** *CPU load*, *Memory*, *Used … of …* and the shares' *… used* were in English on every language; now translated (Italian, Spanish, French, German, Chinese, Arabic), on Apple TV too.
+- The tvOS App Store listing now says the TV pairs with an 8-character code (it still said 6 digits).
+
 ## 1.5.6 (build 51) — 2026-12-06
 
 Security release, from the audit of 5 December 2026.

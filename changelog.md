@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+## 1.5.7 (build 52) — 2026-12-08
+
+Maintenance release.
+
 - **Memory in use is right.** System information › Memory › *In use* showed Unraid's `metrics.memory.used`, which is total minus free and so counts the file cache and the ZFS ARC: 61 of 62 GB on a NAS whose dashboard says 25 %. The query now also asks for `available` and the row shows total − available (`SystemInfo.Metrics.Memory.inUse`, used by `SystemInfoView` and the Apple TV system sheet; `used` stays the fallback). The dashboard's Memory gauge already used `percentTotal` and was right. Same fix as unraid-gateway 0.18.5 for its web UI. Tests: `SystemInfoMemoryTests` (real NAS values, fallback). Verified on the iPad simulator against the real gateway: *In use* 16.08 GB / 62.19 GB, like Unraid's dashboard; tvOS and macOS build.
+- **Dashboard in your language.** The server page showed *CPU load*, *Memory*, *Used … of …* and the shares' *… used* in English on every language (the gauge took a plain `String`, the share row concatenated `" used"`); the Apple TV dashboard showed *CPU load* in English. Now localized keys with translations in the six languages (`ServerDetailView.gauge` takes a `LocalizedStringKey`; `App/Localizable.xcstrings`: *CPU load*, *Used %@ of %@*, *%@ used*).
+- **App Store listing.** The Apple TV paragraph of the tvOS listing (7 languages) and the README said the TV pairs with a 6-digit code: since 1.5.6 it is an 8-character code.
+- TestFlight notes: a 1.5.7 line in 7 languages (`AppStore/store_meta.py`); `scripts/asc_submit.py` defaults to 1.5.7.
+- Tested on simulators: iPhone 18 Pro (fresh install: walkthrough, skip, demo, open a file, Select mode; real gateway: dashboard *Memoria 25 %*, System information *In uso 15,42 GB / 62,19 GB*), iPad Pro 13 (existing profile, no walkthrough, two columns; dashboard *Carico CPU*, *Memoria*, *Usati 7,47 TB di 16,76 TB*, *… usati*), iPhone Duo half open (folders above the fold, control deck below), Vision Pro (two columns, demo folder), Apple TV (dashboard *Carico CPU*, *Memoria*, focused row readable); `swift test` 35 tests, 3 skipped, 0 failures. DMG signed by Developer ID G2 (leaf D62E…006A, intermediate OU=G2), app and DMG notarized and stapled, sha256 81306d42…25b8. Mac: build and DMG launch checks only, the File Provider was not rebuilt (the App Store copy is installed).
 
 ## 1.5.6 (build 51) — 2026-12-06
 
