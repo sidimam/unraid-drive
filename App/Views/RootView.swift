@@ -102,7 +102,14 @@ struct RootView: View {
             .sheet(isPresented: Binding(get: { adding && !compact }, set: { adding = $0 })) {
                 AddServerView().presentationDetents([.large])
             }
+            #if os(iOS)
+            // 1.5.8: on the iPad (and the iPhone Duo open) Settings fills the screen with two columns,
+            // like the Settings app of iPadOS; on the iPhone it stays a sheet with drill-down pages.
+            .fullScreenCover(isPresented: Binding(get: { showSettings && !compact }, set: { showSettings = $0 })) { SettingsView(addProfileOnAppear: addOnSettings) }
+            .sheet(isPresented: Binding(get: { showSettings && compact }, set: { showSettings = $0 })) { SettingsView(addProfileOnAppear: addOnSettings) }
+            #else
             .sheet(isPresented: $showSettings) { SettingsView(addProfileOnAppear: addOnSettings) }
+            #endif
             .sheet(isPresented: $showDiagnostics) { NavigationStack { DiagnosticsView().environmentObject(model) }.sheetFrame() }
             .sheet(isPresented: $showDashboard) { if let c = model.current { NavigationStack { ServerDetailView(server: c) }.sheetFrame() } }
             #if os(iOS)

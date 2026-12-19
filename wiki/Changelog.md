@@ -2,6 +2,12 @@
 
 All notable changes to Unraid Drive. The server side has its own changelog in [unraid-gateway](https://github.com/sidimam/unraid-gateway/wiki/Changelog).
 
+## 1.5.8 (build 53) — 2026-12-19
+
+- **Settings like the system Settings.** On iPhone, Settings opens on a list of topics — Profiles, General, Notifications, Pair an Apple TV, iCloud, Diagnostics and log, Help and what's new, App info — and each topic opens its own page with the options (drill-down, like iOS Settings).
+- **Two columns on iPad, Vision Pro, Mac and the open iPhone Duo.** Topics on the left, the page on the right, drilling down inside the right column, like iPadOS Settings; on iPad Settings opens full screen.
+- **Explanations behind (i).** The long texts under each section are now behind an (i) button on each page.
+
 ## 1.5.7 (build 52) — 2026-12-08
 
 Maintenance release.

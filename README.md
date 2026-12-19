@@ -66,6 +66,8 @@ After the first launch enable the extension under System Settings › General �
 
 ## What's new
 
+**1.5.8 (build 53):** Settings laid out like the system Settings — on iPhone a list of topics, each opening its own page; on iPad (full screen), Vision Pro, Mac and the open iPhone Duo two columns, topics on the left and the page on the right; the explanations sit behind an (i) on each page.
+
 **1.5.7 (build 52):** System information shows the memory really in use — total minus available, as on the Unraid dashboard (it used to count the file cache and the ZFS ARC and looked almost full); the dashboard's CPU, memory, array and share labels are translated instead of always English.
 
 **1.5.6 (build 51):** security release (audit of December 2026) — the configuration synced through iCloud is encrypted (`configuration.unraiddrive` in iCloud Drive; its password in iCloud Keychain, shown in Settings › iCloud › Configuration password for an Apple TV or a device without iCloud Keychain); no credentials in clear in iCloud key-value storage or in the app group any more (they move to the Keychain at the first launch); Apple TV pairing with an 8-character code and a stronger key derivation; the Shortcuts actions that read or write files need the device unlocked; a warning for plain http gateway URLs.

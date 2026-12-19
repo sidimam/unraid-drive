@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 1.5.8 (build 53) — 2026-12-19
+
+Settings laid out like the system Settings.
+
+- **iPhone: topics, then drill-down.** Settings opens on a list of topics with coloured icons, as in iOS Settings — *Profiles* (with the current profile), *General*, *Notifications* (opens the system page), *Pair an Apple TV*, *iCloud* (with On/Off), *Diagnostics and log*, *Help and what's new*, *App info* — and each topic opens its own page with the switches and options; a profile opens its server page from there (`SettingsTopic`, `SettingsView.stack`, `navigationDestination(for:)`).
+- **iPad, open iPhone Duo, Vision Pro: two columns.** Topics on the left and the selected page on the right, drilling down inside the right column, like iPadOS Settings; on iPad Settings opens full screen (`fullScreenCover` in `RootView` for regular width, a sheet on compact width) and the sidebar is always visible (`NavigationSplitView` with constant column visibility, no sidebar toggle). Folding the Duo switches live to the iPhone layout.
+- **Mac: two columns in the Settings window** — a fixed 250-point topic list and the page beside it (a split view inside a Mac sheet kept the sidebar too narrow).
+- **Explanations behind (i).** The long footers under each section moved behind an (i) button on each page (a toolbar button on iPhone/iPad/Vision Pro, a button at the top of the page on the Mac, where sheets hide nested toolbar items).
+- New strings *General* and *On* translated in the six languages (`App/Localizable.xcstrings`); TestFlight notes: a 1.5.8 line in 7 languages (`AppStore/store_meta.py`); `scripts/asc_submit.py` defaults to 1.5.8.
+- Files: `App/Views/SettingsView.swift` (rewritten: `SettingsTopic`, `SettingsRow`, `InfoButton`, `settingsInfo`, `ProfilesSettingsPage`, `GeneralSettingsPage`, `ICloudSettingsPage`, `AppInfoSettingsPage`), `App/Views/RootView.swift`, `project.yml`.
+- Tested on simulators, in Italian, with the demo server and the real gateway: iPhone 18 Pro (topic list, Profiles with its (i), drill-down into a server page, iCloud, General (i)), iPad Pro 13 (full screen two columns, Profiles → server page of the real gateway, switching topics, *Done* back to the shares), iPhone Duo (open: two columns; closed: the iPhone list, switching live), Vision Pro (two columns in the window), Apple TV (builds, dashboard in Italian; the TV has no Settings page of this kind); Mac Debug build (two columns, readable labels, (i) at the top). `swift test` 35 tests, 3 skipped, 0 failures.
+
 ## 1.5.7 (build 52) — 2026-12-08
 
 Maintenance release.

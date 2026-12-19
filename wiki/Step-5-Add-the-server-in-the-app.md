@@ -9,7 +9,7 @@
 
 ## 5.2 Add your server
 
-1. Tap **Add a profile** (on the welcome screen, or later in **Settings › Profiles**; the gear in the explorer header opens Settings).
+1. Tap **Add a profile** (on the welcome screen, or later in **Settings › Profiles**; the gear in the explorer header opens Settings — on iPhone a list of topics, each opening its own page; on iPad, Mac and Vision Pro two columns, topics on the left; the (i) on each page explains its options).
 2. **Name**: anything, e.g. `Home NAS`. This is the name shown in the Files app.
 3. **Gateway URL**:
    - from outside your home: the public hostname from Step 3, e.g. `https://unraidfile.example.com`
