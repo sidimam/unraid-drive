@@ -2,6 +2,12 @@
 
 All notable changes to Unraid Drive. The server side has its own changelog in [unraid-gateway](https://github.com/sidimam/unraid-gateway/wiki/Changelog).
 
+## 1.5.9 (build 54) — 2026-12-22
+
+- **A native Mac app.** The window has a Finder-style sidebar with the server's Overview and its shares; Settings is its own window (⌘,); the Overview is laid out like System Settings, with Open in Finder and the other actions in the toolbar and the shares folded.
+- **Menu bar panel, cleaner.** The health dot with one line (click: the full Status page), a large tile per server that opens it in the Finder, a card only when something needs you; the activity moved to its own window (gear › Activity…, with an Errors filter).
+- **Status page.** On every device the health dot shows one line and opens a page with every check — gateway, credentials, Files/Finder location, transfers, device registration, shares, sync — and the button that fixes each problem.
+
 ## 1.5.8 (build 53) — 2026-12-19
 
 - **Settings like the system Settings.** On iPhone, Settings opens on a list of topics — Profiles, General, Notifications, Pair an Apple TV, iCloud, Diagnostics and log, Help and what's new, App info — and each topic opens its own page with the options (drill-down, like iOS Settings).

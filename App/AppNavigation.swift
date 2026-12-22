@@ -11,4 +11,8 @@ enum AppNavigation {
     static let showFolders = Notification.Name("com.sdimambro.unraid-drive.showFolders")
     /// Close Settings and open the walkthrough (Settings › Support › Help and what's new).
     static let showWalkthrough = Notification.Name("com.sdimambro.unraid-drive.showWalkthrough")
+    /// 1.5.9: open the Status page of a server (object: the server id), from the Mac menu bar panel.
+    static let showStatus = Notification.Name("com.sdimambro.unraid-drive.showStatus")
+    /// 1.5.9 Mac: the Settings window was just opened to add a profile.
+    static let addProfileInSettings = Notification.Name("com.sdimambro.unraid-drive.addProfileInSettings")
 }

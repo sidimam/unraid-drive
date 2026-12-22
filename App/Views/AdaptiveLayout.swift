@@ -49,8 +49,11 @@ struct ProfileControls: View {
     var body: some View {
         // The dot itself, as in the single-column header (a Label would show its title in the
         // iPadOS toolbar); HealthDot carries the accessibility label.
+        #if !os(macOS)
+        // Mac: the dot is the sidebar's Overview row instead.
         Button(action: onDashboard) { HealthDot(health: model.health[server.id]) }
         .help(Text(HealthDot.title(model.health[server.id])))
+        #endif
         if model.servers.count > 1 {
             Menu {
                 ForEach(model.servers) { s in
@@ -66,8 +69,9 @@ struct ProfileControls: View {
     }
 }
 
-#if os(iOS) || os(visionOS)
+#if os(iOS) || os(visionOS) || os(macOS)
 /// Two columns: the shares on the left, the folders of the selected share on the right.
+/// 1.5.9: the Mac too, like the Finder; there the sidebar also has the server's Overview.
 struct SplitExplorer: View {
     @EnvironmentObject private var model: ServersModel
     let server: ServerConfig
@@ -75,15 +79,59 @@ struct SplitExplorer: View {
     var onDashboard: () -> Void
     var onSelectProfile: (ServerConfig) -> Void
     @State private var columns: NavigationSplitViewVisibility = .all
+    #if os(macOS)
+    /// Mac: the server's page shown in the right column (sidebar › Overview, or the health dot).
+    @State private var overview = false
+    #endif
+
+    private var selection: Binding<String?> {
+        #if os(macOS)
+        Binding(get: { overview ? ShareSidebar.overviewTag : route.first?.path },
+                set: { p in
+                    guard let p else { return }
+                    if p == ShareSidebar.overviewTag { overview = true; return }
+                    overview = false
+                    if p != route.first?.path { route = [FolderRoute(p)] }
+                })
+        #else
+        Binding(get: { route.first?.path },
+                set: { p in if let p, p != route.first?.path { route = [FolderRoute(p)] } })
+        #endif
+    }
+
+    private var dashboardAction: () -> Void {
+        #if os(macOS)
+        return { overview = true }
+        #else
+        return onDashboard
+        #endif
+    }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            ShareSidebar(server: server,
-                         selection: Binding(get: { route.first?.path },
-                                            set: { p in if let p, p != route.first?.path { route = [FolderRoute(p)] } }),
-                         onDashboard: onDashboard, onSelectProfile: onSelectProfile)
+            ShareSidebar(server: server, selection: selection, onDashboard: dashboardAction, onSelectProfile: onSelectProfile)
                 .id(server.id)
+                #if os(macOS)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 320)
+                #endif
         } detail: {
+            #if os(macOS)
+            if overview {
+                NavigationStack { ServerDetailView(server: server) }.id("overview" + server.id)
+            } else { folders }
+            #else
+            folders
+            #endif
+        }
+        .navigationSplitViewStyle(.balanced)
+        #if os(macOS)
+        .onChange(of: route) { _, r in if !r.isEmpty { overview = false } }
+        .onAppear { if route.isEmpty { overview = true } }
+        .onChange(of: server.id) { _, _ in if route.isEmpty { overview = true } }
+        #endif
+    }
+
+    @ViewBuilder private var folders: some View {
             if let share = route.first {
                 NavigationStack(path: Binding(get: { Array(route.dropFirst()) }, set: { route = [share] + $0 })) {
                     FileBrowserView(server: server, path: share.path)
@@ -94,8 +142,6 @@ struct SplitExplorer: View {
                 ContentUnavailableView("Choose a share", systemImage: "externaldrive",
                                        description: Text("Pick a share in the sidebar to browse its folders."))
             }
-        }
-        .navigationSplitViewStyle(.balanced)
     }
 }
 
@@ -110,8 +156,31 @@ struct ShareSidebar: View {
     @State private var error: String?
     @State private var loading = true
 
+    /// Mac: the sidebar row of the server's Overview page.
+    static let overviewTag = "#overview"
+
     var body: some View {
         List(selection: $selection) {
+            #if os(macOS)
+            Section {
+                Label { Text("Overview") } icon: { HealthDot(health: model.health[server.id]) }
+                    .tag(Self.overviewTag)
+            } header: {
+                // Several profiles: the server name is a menu that switches between them.
+                if model.servers.count > 1 {
+                    Menu {
+                        ForEach(model.servers) { s in
+                            Button { onSelectProfile(s) } label: {
+                                if s.id == server.id { Label(s.name, systemImage: "checkmark") } else { Text(s.name) }
+                            }
+                        }
+                    } label: { Text(verbatim: server.name) }
+                    .menuStyle(.button).buttonStyle(.borderless).fixedSize()
+                } else {
+                    Text(verbatim: server.name)
+                }
+            }
+            #endif
             Section("Shares") {
                 ForEach(shares) { e in
                     Label(e.name, systemImage: "externaldrive").tag(e.path)
@@ -124,11 +193,14 @@ struct ShareSidebar: View {
             else if !loading && shares.isEmpty { ContentUnavailableView("No shares", systemImage: "folder") }
         }
         .navigationTitle(server.name)
+        #if !os(macOS)
+        // Mac: profiles are in the sidebar header and Settings is ⌘, (Unraid Drive › Settings…).
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 ProfileControls(server: server, onDashboard: onDashboard, onSelectProfile: onSelectProfile)
             }
         }
+        #endif
         .refreshable { await load() }
         .task { await load() }
     }

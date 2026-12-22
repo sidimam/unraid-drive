@@ -54,7 +54,7 @@ It talks to [`unraid-gateway`](https://github.com/sidimam/unraid-gateway), a 10 
 - **Universal**: iPhone, iPad, native visionOS, macOS and Apple TV from one codebase.
 - **Adaptive layout** (1.5.4): two columns (shares + folders) on iPad, Vision Pro and the open iPhone Duo; on the iPhone Duo half open, the folders above the fold and a control deck (profile, path, shares) below; the folder you are in follows every change of layout.
 - **Apple TV**: media browser through the gateway with the user's own permissions — Apple formats with the system player, everything else (MKV, AVI, WebM, FLAC, …) with a built-in mpv player (libmpv + FFmpeg, LGPL, via [MPVKit](https://github.com/mpvkit/MPVKit); needs unraid-gateway 0.6+ for its media tickets), dashboard; pairing by an 8-character code from iPhone/iPad/Mac (credentials travel AES-GCM encrypted through iCloud Key-Value Storage). See [Step 8](https://github.com/sidimam/unraid-drive/wiki/Step-8-Unraid-Drive-on-Apple-TV).
-- **On the Mac, like the big cloud drives**: every server is a location in the Finder sidebar (`~/Library/CloudStorage/UnraidDrive-<server>`, files download on demand, the Finder shows the sync badges), with a menu bar panel — Home (open the folder, sync status, pause/resume), Activity (every download, upload, rename and deletion recorded by the extension), Notifications (unread Unraid notifications), and a gear menu with Preferences, Offline files (space used locally, free it up), Error list, About, Launch at login and Quit. The location must be enabled once in System Settings › General › Login Items & Extensions › File Providers; the app shows a banner until it is.
+- **On the Mac, like the big cloud drives**: every server is a location in the Finder sidebar (`~/Library/CloudStorage/UnraidDrive-<server>`, files download on demand, the Finder shows the sync badges), with a menu bar panel laid out like the system's menu bar extras — the health dot with a one-line status (click: the full Status page), a large tile per server that opens it in the Finder, a card only when something needs attention, pause/resume, and a gear menu with Settings (⌘,), Activity (every download, upload, rename and deletion, with an Errors filter), Offline files (space used locally, free it up), About, Launch at login and Quit. The window has a Finder-style sidebar (Overview and shares) and Settings is its own window. The location must be enabled once in System Settings › General › Login Items & Extensions › File Providers; the app shows a banner until it is.
 
 ## Install on the Mac
 
@@ -65,6 +65,8 @@ It talks to [`unraid-gateway`](https://github.com/sidimam/unraid-gateway), a 10 
 After the first launch enable the extension under System Settings › General › Login Items & Extensions › File Providers ([Step 7 of the wiki](https://github.com/sidimam/unraid-drive/wiki/Step-7-Unraid-Drive-on-the-Mac)). `scripts/make_dmg.sh` builds, notarizes and staples the DMG.
 
 ## What's new
+
+**1.5.9 (build 54):** the Mac app feels native — a Finder-style sidebar with the server's Overview and its shares; Settings in its own window (⌘,); the Overview laid out like System Settings, with the actions in the toolbar and the shares folded; a cleaner menu bar panel: the health dot with one line, a large *Open in Finder* tile, a card only when something needs you, the activity in its own window. On every device the health dot shows one line and opens a full **Status** page with every check.
 
 **1.5.8 (build 53):** Settings laid out like the system Settings — on iPhone a list of topics, each opening its own page; on iPad (full screen), Vision Pro, Mac and the open iPhone Duo two columns, topics on the left and the page on the right; the explanations sit behind an (i) on each page.
 
@@ -147,7 +149,7 @@ xcodebuild -project UnraidDrive.xcodeproj -scheme UnraidDrive \
 cd Packages/UnraidGatewayKit && swift test
 ```
 
-Launch arguments (Debug): `-openServer` opens the first configured server; `-seedDemo` adds the demo server; `-rebuildDomains` re-registers every location; on the Mac `-panelPreview` shows the menu bar panel in a window (screenshots).
+Launch arguments (Debug): `-openServer` opens the first configured server; `-seedDemo` adds the demo server; `-rebuildDomains` re-registers every location; on the Mac `-panelPreview` shows the menu bar panel in a window, `-openActivity` the Activity window and `-openStatus` the Status page (screenshots).
 
 ## How the File Provider works
 

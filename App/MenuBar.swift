@@ -109,7 +109,7 @@ enum LaunchPolicy {
         var n = 0
         for w in NSApp.windows where w.isVisible && w.styleMask.contains(.titled) && w.level == .normal && !(w is NSPanel) {
             let id = w.identifier?.rawValue ?? ""
-            if id.contains("about") || id.contains("storage") || id.contains("errors") { continue }
+            if id.contains("about") || id.contains("storage") || id.contains("activity") || id.contains("Settings") { continue }
             w.orderOut(nil); hidden.append(w); n += 1
         }
         return n
@@ -252,15 +252,17 @@ extension ActivityEvent {
 
 // MARK: - Menu bar panel
 
-/// The panel behind the menu bar icon, laid out like the desktop clients of the big cloud drives:
-/// a button to open the folder, the sync status, the recent activity, the health dot and a gear menu.
+/// 1.5.9: the panel behind the menu bar icon, laid out like the system's own menu bar extras
+/// (Control Center modules): the app and a one-line status with the health dot (click: the full
+/// Status page), one large tile per server that opens its folder in the Finder, a card only when
+/// something needs attention, the folder syncs when there are any. The activity list moved to its
+/// own window (gear › Activity…).
 struct MenuBarPanel: View {
-    enum Tab: Hashable { case home, activity }
     @EnvironmentObject private var model: ServersModel
     @EnvironmentObject private var feed: ActivityFeed
     @ObservedObject private var sync = SyncCoordinator.shared
     @Environment(\.openWindow) private var openWindow
-    @State private var tab: Tab = .home
+    @Environment(\.openSettings) private var openSettings
     @State private var states: [String: LocationState] = [:]
     @State private var paused = FileProviderDomains.paused
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -269,28 +271,25 @@ struct MenuBarPanel: View {
     @AppStorage(Appearance.key, store: AppGroup.defaults) private var appearance = Appearance.system.rawValue
     @AppStorage(AppIconColor.storageKey, store: AppGroup.defaults) private var iconColor = "default"
     @State private var refreshing = false
-    @State private var lastRefresh: Date?
+    @ScaledMetric(relativeTo: .headline) private var appIconSide: CGFloat = 30
+    @ScaledMetric(relativeTo: .body) private var panelWidth: CGFloat = 320
 
     var body: some View {
-        VStack(spacing: 0) {
-            header.padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
-            Picker("", selection: $tab) {
-                Label("Home", systemImage: "house").tag(Tab.home)
-                Label("Activity", systemImage: "arrow.triangle.2.circlepath").tag(Tab.activity)
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            if model.servers.isEmpty {
+                emptyTile
+            } else {
+                ForEach(model.servers) { folderTile($0) }
+                if overall != .active { attentionTile }
+                if !sync.pairs.isEmpty { syncTile }
             }
-            .pickerStyle(.segmented).labelsHidden().padding(.horizontal, 14).padding(.bottom, 8)
-            Divider()
-            ScrollView {
-                switch tab {
-                case .home: home
-                case .activity: activity(feed.events)
-                }
-            }
-            .frame(height: 380)
-            Divider()
-            footer.padding(10)
+            Divider().padding(.top, 2)
+            footer
         }
-        .frame(width: 400)
+        .padding(12)
+        .frame(width: panelWidth)
+        .fixedSize(horizontal: false, vertical: true)
         .tint(AppIconColor.tint(for: iconColor))
         .task { await refresh() }
         .onChange(of: menuBarOnly) { _, _ in DockPolicy.apply() }
@@ -299,28 +298,52 @@ struct MenuBarPanel: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await refresh() } }
     }
 
+    // MARK: Header
+
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 30, height: 30)
-            Text("Unraid Drive").font(.title3.weight(.semibold)).foregroundStyle(AppIconColor.currentTint)
-            // Build 44: the same health dot as the explorer — the worst of the configured servers,
-            // only about Unraid Drive and the gateway; hover for the reasons, click opens the window.
-            Button { showMainWindow() } label: { HealthDot(health: worstHealth) }.buttonStyle(.plain)
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: appIconSide, height: appIconSide)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Unraid Drive").font(.headline)
+                // The dot and one line; a click opens the Status page with every check.
+                Button { showStatus() } label: {
+                    HStack(spacing: 5) {
+                        HealthDot(health: worstHealth)
+                        Text(statusLine).foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
                 .help(Text(worstHealth.map { $0.reasons.isEmpty ? String(localized: "All fine") : $0.reasons.joined(separator: " · ") } ?? String(localized: "Checking…")))
-            Spacer()
+            }
+            Spacer(minLength: 4)
             Button {
                 Task { paused.toggle(); await FileProviderDomains.setPaused(paused, servers: model.servers); await refresh() }
-            } label: { Image(systemName: paused ? "play.circle" : "pause.circle").font(.title2) }
-            .buttonStyle(.plain).help(paused ? Text("Resume sync") : Text("Pause sync"))
+            } label: { Label(paused ? "Resume sync" : "Pause sync", systemImage: paused ? "play.fill" : "pause.fill") }
+            .buttonStyle(PanelIconButtonStyle())
+            .help(paused ? Text("Resume sync") : Text("Pause sync"))
+            .disabled(model.servers.isEmpty)
             gear
+        }
+    }
+
+    private var statusLine: LocalizedStringKey {
+        if model.servers.isEmpty { return "No server configured" }
+        if overall != .active { return overall.label }
+        switch worstHealth?.level {
+        case .warning: return "Warnings"
+        case .error: return "Problems"
+        case .none, .unknown: return "Checking…"
+        default: return "Up to date"
         }
     }
 
     private var gear: some View {
         Menu {
-            Button("Preferences…") { showMainWindow(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: AppNavigation.openSettings, object: nil) } }
+            Button("Settings…") { showSettings() }.keyboardShortcut(",")
+            Button("Activity…") { open("activity") }
             Button("Offline files…") { open("storage") }
-            Button("Error list…") { open("errors") }
             Divider()
             Button("About Unraid Drive…") { open("about") }
             Link("Help", destination: URL(string: "https://github.com/sidimam/unraid-drive/wiki")!)
@@ -337,11 +360,76 @@ struct MenuBarPanel: View {
             }
             Divider()
             Button("Quit Unraid Drive") { NSApp.terminate(nil) }.keyboardShortcut("q")
-        } label: { Image(systemName: "gearshape").font(.title2) }
-        .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28)
+        } label: { Label("Settings", systemImage: "gearshape.fill") }
+        .menuStyle(.button)
+        .buttonStyle(PanelIconButtonStyle())
+        .menuIndicator(.hidden)
+        .fixedSize()
     }
 
-    // MARK: Home
+    // MARK: Tiles
+
+    private func folderTile(_ server: ServerConfig) -> some View {
+        Button { Task { await FileProviderDomains.revealInFinder(server) } } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "folder.fill").font(.title).foregroundStyle(AppIconColor.currentTint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: server.name).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                    Text(model.servers.count > 1 ? state(of: server).label : "Open in Finder").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+        }
+        .buttonStyle(PanelTileStyle())
+        .help(Text("Open in Finder"))
+    }
+
+    private var attentionTile: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label { Text(overall.label).font(.body.weight(.semibold)) } icon: { Image(systemName: overall.symbol).foregroundStyle(overall.color) }
+            Text(statusDetail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if overall == .disabled {
+                Button("Enable in System Settings…") { FileProviderDomains.openSystemSettings() }
+            }
+            if overall == .needsCredentials, let s = model.servers.first(where: { state(of: $0) == .needsCredentials }) {
+                Button("Enter credentials…") { signIn(s) }
+            }
+            if overall == .paused {
+                Button("Resume sync") { Task { paused = false; await FileProviderDomains.setPaused(false, servers: model.servers); await refresh() } }
+            }
+        }
+        .controlSize(.small)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PanelTileStyle.shape.fill(.quaternary.opacity(0.6)))
+    }
+
+    private var syncTile: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Sync").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            ForEach(sync.pairs) { p in SyncPairRow(pair: p, progress: sync.progress[p.id]).font(.callout) }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PanelTileStyle.shape.fill(.quaternary.opacity(0.6)))
+    }
+
+    private var emptyTile: some View {
+        Button { showMainWindow(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: AppNavigation.addProfile, object: nil) } } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "externaldrive.badge.plus").font(.title).foregroundStyle(AppIconColor.currentTint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Add server…").font(.body.weight(.semibold)).foregroundStyle(.primary)
+                    Text("Its shares then appear in the Finder sidebar.").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .buttonStyle(PanelTileStyle())
+    }
+
+    // MARK: State
 
     private func state(of s: ServerConfig) -> LocationState {
         if !s.isDemo, model.client(for: s) == nil { return .needsCredentials }
@@ -357,64 +445,6 @@ struct MenuBarPanel: View {
         if all.contains(.disconnected) { return .disconnected }
         if all.contains(.missing) { return .missing }
         return .active
-    }
-
-    private var home: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if model.servers.isEmpty {
-                card {
-                    Label("No server configured", systemImage: "externaldrive.badge.questionmark").font(.headline)
-                    Text("Add your Unraid server from the preferences; its shares then appear in the Finder sidebar.").foregroundStyle(.secondary)
-                    Button("Add server…") { showMainWindow(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: AppNavigation.addProfile, object: nil) } }.buttonStyle(.borderedProminent)
-                }
-            } else {
-                ForEach(model.servers) { server in
-                    Button { Task { await FileProviderDomains.revealInFinder(server) } } label: {
-                        Label("Open \(server.name) folder", systemImage: "folder").frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .buttonStyle(.bordered).controlSize(.large)
-                }
-                card {
-                    HStack(spacing: 10) {
-                        Image(systemName: overall.symbol).font(.title).foregroundStyle(overall.color)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(overall.label).font(.title3.weight(.semibold))
-                            Text(statusDetail).font(.callout).foregroundStyle(.secondary)
-                        }
-                    }
-                    if overall == .disabled {
-                        Button { FileProviderDomains.openSystemSettings() } label: { Label("Enable in System Settings…", systemImage: "gearshape") }
-                    }
-                    if overall == .needsCredentials, let s = model.servers.first(where: { state(of: $0) == .needsCredentials }) {
-                        Button { signIn(s) } label: { Label("Enter credentials…", systemImage: "key") }
-                    }
-                    if model.servers.count > 1 {
-                        Divider()
-                        ForEach(model.servers) { s in
-                            let st = state(of: s)
-                            HStack { Image(systemName: st.symbol).foregroundStyle(st.color); Text(s.name); Spacer(); Text(st.label).foregroundStyle(.secondary) }.font(.callout)
-                        }
-                    }
-                }
-                if !sync.pairs.isEmpty {
-                    card {
-                        HStack { Text("Sync").font(.headline); Spacer(); Button("Manage…") { showMainWindow(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: AppNavigation.openSettings, object: nil) } }.buttonStyle(.link) }
-                        ForEach(sync.pairs) { p in
-                            SyncPairRow(pair: p, progress: sync.progress[p.id]).font(.callout)
-                        }
-                    }
-                }
-                card {
-                    HStack { Text("Recent activity").font(.headline); Spacer(); Button("See all") { tab = .activity }.buttonStyle(.link) }
-                    if feed.events.isEmpty {
-                        Text("Files you open or change appear here.").foregroundStyle(.secondary).font(.callout)
-                    } else {
-                        ForEach(feed.events.prefix(4)) { activityRow($0) }
-                    }
-                }
-            }
-        }
-        .padding(14)
     }
 
     private var statusDetail: LocalizedStringKey {
@@ -433,78 +463,29 @@ struct MenuBarPanel: View {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    // MARK: Activity
-
-    private func activity(_ events: [ActivityEvent]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if events.isEmpty {
-                emptyState("checkmark.icloud", "Nothing to show yet", "Files you open or change in the Finder appear here.")
-            } else {
-                HStack { Text("Sync activity").font(.headline); Spacer(); Button("Clear") { feed.clear() }.buttonStyle(.link) }.padding(.bottom, 6)
-                ForEach(events) { e in activityRow(e); Divider() }
-            }
-        }
-        .padding(14)
-    }
-
-    private func activityRow(_ e: ActivityEvent) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: e.symbol).font(.title3).foregroundStyle(e.failed ? .red : AppIconColor.currentTint).frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(e.name).lineLimit(1)
-                Text(e.subtitle).font(.caption).foregroundStyle(e.failed ? .red : .secondary).lineLimit(2)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 1) {
-                Text(e.date, style: .time).font(.caption).foregroundStyle(.secondary)
-                if let b = e.bytes { Text(ByteCountFormatter.string(fromByteCount: b, countStyle: .file)).font(.caption2).foregroundStyle(.secondary) }
-            }
-        }
-        .padding(.vertical, 5)
-        .help(Text(verbatim: e.path))
-    }
-
     // MARK: Footer
 
     private var footer: some View {
         HStack {
-            Button { showMainWindow() } label: { Label("Open Unraid Drive", systemImage: "macwindow") }
+            Button("Open Unraid Drive") { showMainWindow() }
             Spacer()
-            if refreshing {
-                ProgressView().controlSize(.small)
-                Text("Refreshing…").foregroundStyle(.secondary)
-            } else if let t = lastRefresh {
-                Text("Checked at \(t.formatted(date: .omitted, time: .standard))").foregroundStyle(.secondary)
-            }
             Button {
                 Task {
                     refreshing = true
                     await model.signalAllDomains()           // ask the system to re-enumerate every location
                     try? await Task.sleep(for: .milliseconds(600))
-                    await refresh(); lastRefresh = Date(); refreshing = false
+                    await refresh(); refreshing = false
                 }
-            } label: { Label("Refresh", systemImage: "arrow.clockwise") }
-                .disabled(model.servers.isEmpty || refreshing)
-                .help(Text("Asks the Finder to re-read every location from the gateway and reloads status, activity and health."))
+            } label: {
+                if refreshing { ProgressView().controlSize(.small) } else { Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly) }
+            }
+            .disabled(model.servers.isEmpty || refreshing)
+            .help(Text("Asks the Finder to re-read every location from the gateway and reloads status, activity and health."))
         }
-        .buttonStyle(.borderless).font(.callout)
+        .buttonStyle(.borderless)
     }
 
     // MARK: Helpers
-
-    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) { content() }
-            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
-    }
-
-    private func emptyState(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: symbol).font(.largeTitle).imageScale(.large).foregroundStyle(AppIconColor.currentTint).padding(.top, 30)
-            Text(title).font(.headline)
-            Text(text).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }.frame(maxWidth: .infinity).padding()
-    }
 
     private func refresh() async {
         states = await FileProviderDomains.states()
@@ -520,6 +501,11 @@ struct MenuBarPanel: View {
         return all.max { $0.level < $1.level }
     }
 
+    /// The server whose status the dot shows: the one in the worst state.
+    private var worstServer: ServerConfig? {
+        model.servers.max { (model.health[$0.id]?.level ?? .unknown) < (model.health[$1.id]?.level ?? .unknown) } ?? model.servers.first
+    }
+
     private func open(_ id: String) {
         openWindow(id: id)
         NSApp.activate(ignoringOtherApps: true)
@@ -527,10 +513,104 @@ struct MenuBarPanel: View {
         DispatchQueue.main.async { NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(id) == true || $0.isKeyWindow }?.makeKeyAndOrderFront(nil) }
     }
     private func showMainWindow() { open("main") }
+    private func showSettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        openSettings()
+    }
+    private func showStatus() {
+        guard let s = worstServer else { showMainWindow(); return }
+        showMainWindow()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NotificationCenter.default.post(name: AppNavigation.showStatus, object: s.id) }
+    }
 
     private func setLaunchAtLogin(_ on: Bool) {
         LoginItem.set(on)
         launchAtLogin = LoginItem.isEnabled
+    }
+}
+
+/// A Control Center–style module: rounded, softly filled, highlighted on hover and press.
+struct PanelTileStyle: ButtonStyle {
+    static let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+    func makeBody(configuration: Configuration) -> some View {
+        Tile(configuration: configuration)
+    }
+    private struct Tile: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+        var body: some View {
+            configuration.label
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(PanelTileStyle.shape)
+                .background(PanelTileStyle.shape.fill(Color.primary.opacity(configuration.isPressed ? 0.16 : (hovering ? 0.10 : 0.06))))
+                .onHover { hovering = $0 }
+                .animation(.easeOut(duration: 0.12), value: hovering)
+        }
+    }
+}
+
+/// Round icon buttons of the panel header (pause, gear), like the toggles of Control Center.
+struct PanelIconButtonStyle: ButtonStyle {
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 28
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .imageScale(.medium)
+            .foregroundStyle(.primary)
+            .frame(width: side, height: side)
+            .background(Circle().fill(Color.primary.opacity(configuration.isPressed ? 0.18 : 0.08)))
+            .contentShape(Circle())
+    }
+}
+
+// MARK: - Activity window
+
+/// 1.5.9: every upload, download and change of the Finder locations, in a table (gear › Activity…);
+/// "Errors" keeps only what failed (it used to be a separate Error list window).
+struct ActivityView: View {
+    @EnvironmentObject private var feed: ActivityFeed
+    @State private var onlyErrors = false
+
+    var body: some View {
+        let events = onlyErrors ? feed.errors : feed.events
+        Group {
+            if events.isEmpty {
+                ContentUnavailableView {
+                    Label(onlyErrors ? "No errors" : "Nothing to show yet", systemImage: "checkmark.icloud")
+                } description: {
+                    Text(onlyErrors ? "Files that could not be uploaded or downloaded are listed here." : "Files you open or change in the Finder appear here.")
+                }
+            } else {
+                Table(events) {
+                    TableColumn("Name") { e in
+                        Label { Text(verbatim: e.name) } icon: { Image(systemName: e.symbol).foregroundStyle(e.failed ? Color.red : AppIconColor.currentTint) }
+                            .help(Text(verbatim: e.path))
+                    }
+                    TableColumn("Event") { e in Text(e.subtitle).foregroundStyle(e.failed ? Color.red : Color.secondary) }
+                    TableColumn("Time") { e in Text(e.date, format: .dateTime.day().month().hour().minute()).foregroundStyle(.secondary) }
+                        .width(min: 90, ideal: 120)
+                    TableColumn("Size") { e in Text(e.bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "—").foregroundStyle(.secondary).monospacedDigit() }
+                        .width(min: 60, ideal: 80)
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker("Show", selection: $onlyErrors) {
+                    Text("All").tag(false)
+                    Text("Errors").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { feed.clear() } label: { Label("Clear", systemImage: "trash") }
+                    .disabled(feed.events.isEmpty)
+                    .help(Text("Clear"))
+            }
+        }
+        .frame(minWidth: 560, idealWidth: 640, minHeight: 360, idealHeight: 440)
     }
 }
 
@@ -616,35 +696,6 @@ enum MaterializedItems {
         func didEnumerate(_ updatedItems: [NSFileProviderItemProtocol]) { items += updatedItems.compactMap { $0 as? NSFileProviderItem } }
         func finishEnumerating(upTo nextPage: NSFileProviderPage?) { done(items) }
         func finishEnumeratingWithError(_ error: Error) { done(items) }
-    }
-}
-
-// MARK: - Error list window
-
-struct ErrorListView: View {
-    @EnvironmentObject private var feed: ActivityFeed
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Error list").font(.title2.weight(.semibold)).foregroundStyle(AppIconColor.currentTint)
-            if feed.errors.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "checkmark.icloud.fill").font(.largeTitle).imageScale(.large).foregroundStyle(.green).padding(.top, 30)
-                    Text("Everything is fine").font(.headline)
-                    Text("Files that could not be uploaded or downloaded are listed here.").foregroundStyle(.secondary)
-                }.frame(maxWidth: .infinity)
-            } else {
-                List(feed.errors) { e in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Label(e.name, systemImage: e.symbol).foregroundStyle(.red)
-                        Text(e.subtitle).font(.callout).foregroundStyle(.secondary)
-                        Text(verbatim: e.path).font(.caption).foregroundStyle(.tertiary)
-                        Text(e.date, style: .relative).font(.caption).foregroundStyle(.secondary)
-                    }.padding(.vertical, 3)
-                }
-            }
-            Spacer()
-        }
-        .padding(20).frame(minWidth: 520, minHeight: 360)
     }
 }
 

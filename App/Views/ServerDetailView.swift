@@ -14,35 +14,36 @@ struct ServerDetailView: View {
     @State private var openSyncDebug = false
     @State private var confirmRebuild = false
 
+    #if os(macOS)
+    @State private var sharesExpanded = false
+    @ScaledMetric(relativeTo: .body) private var gaugeWidth: CGFloat = 140
+    #endif
+
     var body: some View {
-        List {
+        container {
             Section {
-                healthRow
+                // 1.5.9: the dot and one line; the checks and their remedies are on the Status page.
+                HealthSummaryRow(server: server)
                 if model.current?.id != server.id {
                     Button { model.select(server); NotificationCenter.default.post(name: AppNavigation.showFolders, object: nil) } label: { Label("Open its folders", systemImage: "folder.badge.gearshape") }
                 }
+                #if !os(macOS)
                 if let filesURL {
-                    #if os(macOS)
-                    Button { Task { await FileProviderDomains.revealInFinder(server) } } label: { Label("Open in Finder", systemImage: "folder") }
-                    #else
                     Link(destination: filesURL) { Label("Open the Files app", systemImage: "folder") }
-                    #endif
                 }
+                #endif
                 NavigationLink { SharesPickerView(server: server) } label: {
                     LabeledContent { Text(model.current(server).selectedShares == nil ? String(localized: "All shares") : String(localized: "\(model.current(server).selectedShares?.count ?? 0) shares")) } label: {
                         Label("Shares to show", systemImage: "externaldrive.badge.checkmark")
                     }
                 }
-                Button { testing = true } label: { Label("Test connection", systemImage: "stethoscope") }
                 if !server.isDemo {
                     NavigationLink { SyncSettingsView(server: server) } label: {
                         LabeledContent { Text(syncSummary) } label: { Label("Sync", systemImage: "arrow.triangle.2.circlepath") }
                     }
                 }
-                #if DEBUG
-                // `-openSync`: straight into the Sync screen (regression screenshots).
-                NavigationLink(isActive: $openSyncDebug) { SyncSettingsView(server: server) } label: { EmptyView() }.hidden()
-                #endif
+                #if !os(macOS)
+                Button { testing = true } label: { Label("Test connection", systemImage: "stethoscope") }
                 if !server.isDemo {
                     Button { editing = true } label: { Label("Edit server or credentials", systemImage: "pencil") }
                     // 1.5.2: the Files/Finder location rebuilt on demand (fresh database and item cache) —
@@ -51,13 +52,8 @@ struct ServerDetailView: View {
                         Label(checking ? String(localized: "Rebuilding…") : String(localized: "Rebuild the Files location"), systemImage: "arrow.clockwise.icloud")
                     }
                     .disabled(checking)
-                    .confirmationDialog("Rebuild the Files location?", isPresented: $confirmRebuild, titleVisibility: .visible) {
-                        Button("Rebuild") { Task { checking = true; await model.maintainLocationsIfNeeded(force: true, only: server); await model.refreshHealth(server); checking = false } }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("The location is removed and registered again: files already downloaded on this device are downloaded again when you open them, changes not yet uploaded are lost. Use it when Files shows \"Content unavailable\" for this server.")
-                    }
                 }
+                #endif
             }
             #if os(macOS)
             LocationStateBanner(server: server)
@@ -82,6 +78,17 @@ struct ServerDetailView: View {
             }
         }
         .navigationTitle(Text(verbatim: server.name))
+        #if os(macOS)
+        .toolbar { macToolbar }
+        #endif
+        // `-openSync` (Debug): straight into the Sync screen (regression screenshots).
+        .navigationDestination(isPresented: $openSyncDebug) { SyncSettingsView(server: server) }
+        .confirmationDialog("Rebuild the Files location?", isPresented: $confirmRebuild, titleVisibility: .visible) {
+            Button("Rebuild") { Task { checking = true; await model.maintainLocationsIfNeeded(force: true, only: server); await model.refreshHealth(server); checking = false } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The location is removed and registered again: files already downloaded on this device are downloaded again when you open them, changes not yet uploaded are lost. Use it when Files shows \"Content unavailable\" for this server.")
+        }
         .sheet(isPresented: $testing) { ConnectionTestView(server: server) }
         .sheet(isPresented: $editing, onDismiss: { Task { await load() } }) { AddServerView(editing: model.servers.first { $0.id == server.id } ?? server) }
         .refreshable { await load() }
@@ -93,70 +100,40 @@ struct ServerDetailView: View {
         }
     }
 
-    /// Build 42/44: the server's health at a glance — only what concerns Unraid Drive and the
-    /// gateway — with every warning or error listed and, when there is one, the action that fixes it.
-    @ViewBuilder private var healthRow: some View {
-        let h = model.health[server.id]
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            HealthDot(health: h).padding(.top, 2)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(HealthDot.title(h)).font(.body)
-                if let h, h.level == .ok {
-                    Text("Gateway, credentials, Files/Finder location and transfers look fine.").font(.footnote).foregroundStyle(.secondary)
-                } else if h == nil {
-                    Text("Checking the gateway…").font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-        }
-        if let h, !h.issues.isEmpty {
-            ForEach(h.issues) { issue in issueRow(issue) }
-        }
+    /// iPhone, iPad, Vision Pro: the inset list as before. Mac (1.5.9): a grouped form like System
+    /// Settings, never wider than a comfortable reading width.
+    @ViewBuilder private func container<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        #if os(macOS)
+        Form { content() }
+            .formStyle(.grouped)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+        #else
+        List { content() }
+        #endif
     }
 
-    private func issueRow(_ issue: ServerHealth.Issue) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: issue.level == .error ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(issue.level == .error ? .red : .orange).padding(.top, 2)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(sourceTitle(issue.source)).font(.footnote).foregroundStyle(.secondary)
-                Text(issue.detail).font(.callout)
-                switch issue.action {
-                case .openSystemSettings:
-                    #if os(macOS)
-                    Button("Open System Settings") { LocationErrorText.openExtensionsSettings() }.font(.callout)
-                    #else
-                    Button(checking ? "Checking…" : "Check now") { Task { checking = true; await model.maintainLocationsIfNeeded(force: true, only: server); await model.refreshHealth(server); checking = false } }.disabled(checking).font(.callout)
-                    #endif
-                case .checkLocation:
-                    Button(checking ? "Checking…" : "Check now") { Task { checking = true; await model.maintainLocationsIfNeeded(force: true, only: server); await model.refreshHealth(server); checking = false } }.disabled(checking).font(.callout)
-                case .signIn:
-                    Button("Edit server or credentials") { editing = true }.font(.callout)
-                case .openDiagnostics:
-                    NavigationLink { DiagnosticsView() } label: { Text("Open Diagnostics and log") }.font(.callout)
-                case .openSync:
-                    NavigationLink { SyncSettingsView(server: server) } label: { Text("Open Sync") }.font(.callout)
-                case .reRegister:
-                    Button("Connect again") { Task { await model.registerRestoredDevices(timeout: 20); await model.refreshHealth(server) } }.font(.callout)
-                case .retryTransfers:
-                    Button("Refresh the Files location") { Task { await FileProviderDomains.signal(server); await model.refreshHealth(server) } }.font(.callout)
-                case .none:
-                    EmptyView()
-                }
+    #if os(macOS)
+    /// Mac: the actions live in the toolbar (Open in Finder, and the rest in a menu), not in rows.
+    @ToolbarContentBuilder private var macToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            if filesURL != nil {
+                Button { Task { await FileProviderDomains.revealInFinder(server) } } label: { Label("Open in Finder", systemImage: "folder") }
+                    .help(Text("Open in Finder"))
             }
+            Menu {
+                Button { testing = true } label: { Label("Test connection", systemImage: "stethoscope") }
+                if !server.isDemo {
+                    Button { editing = true } label: { Label("Edit server or credentials", systemImage: "pencil") }
+                    Divider()
+                    Button { confirmRebuild = true } label: { Label("Rebuild the Files location", systemImage: "arrow.clockwise.icloud") }
+                        .disabled(checking)
+                }
+            } label: { Label("More", systemImage: "ellipsis.circle") }
+            .help(Text("More"))
         }
     }
-
-    private func sourceTitle(_ s: ServerHealth.Source) -> LocalizedStringKey {
-        switch s {
-        case .gateway: return "Gateway"
-        case .credentials: return "Credentials"
-        case .location: return "Files / Finder location"
-        case .transfers: return "Transfers"
-        case .device: return "Device registration"
-        case .shares: return "Shares"
-        case .sync: return "Sync"
-        }
-    }
+    #endif
 
     private var syncSummary: String {
         let pairs = SyncStore.pairs(for: server.id)
@@ -202,11 +179,21 @@ struct ServerDetailView: View {
     }
 
     @ViewBuilder private func sharesSection(_ d: Dashboard) -> some View {
+        let shares = (d.shares ?? []).filter { $0.used != nil }
+        #if os(macOS)
+        // Mac: the long list stays folded until asked for.
+        Section(isExpanded: $sharesExpanded) {
+            ForEach(shares, id: \.name) { s in shareRow(s) }
+        } header: {
+            Text("Shares (\(shares.count))")
+        }
+        #else
         Section(header: SectionTitle("Shares")) {
-            ForEach((d.shares ?? []).filter { $0.used != nil }, id: \.name) { s in
+            ForEach(shares, id: \.name) { s in
                 shareRow(s)
             }
         }
+        #endif
     }
 
     /// Only the container that serves this app is relevant here; the rest of the Docker
@@ -227,7 +214,9 @@ struct ServerDetailView: View {
         } header: {
             Text("Gateway container")
         } footer: {
+            #if !os(macOS)
             Text("The container this app talks to. Other containers are managed from the Unraid web UI.")
+            #endif
         }
     }
 
@@ -256,21 +245,42 @@ struct ServerDetailView: View {
             if c.isUpdateAvailable == true { Image(systemName: "arrow.down.circle").foregroundStyle(.blue) }
             if let webURL { Link(destination: webURL) { Image(systemName: "safari") } }
         }
+        #if os(macOS)
+        .help(Text("The container this app talks to. Other containers are managed from the Unraid web UI."))
+        #endif
     }
 
     private func shareRow(_ s: Dashboard.Share) -> some View {
         let used = bytes((s.used ?? 0) * 1024)
+        #if os(macOS)
+        // Mac: one line per share; the description is the tooltip.
+        return LabeledContent { Text("\(used) used").foregroundStyle(.secondary) } label: { Text(s.name) }
+            .help(Text(verbatim: s.comment ?? ""))
+        #else
         return VStack(alignment: .leading, spacing: 2) {
             HStack { Text(s.name); Spacer(); Text("\(used) used").foregroundStyle(.secondary).font(.callout) }
             if let c = s.comment, !c.isEmpty { Text(c).font(.caption).foregroundStyle(.secondary) }
         }
+        #endif
     }
 
     private func gauge(_ title: LocalizedStringKey, _ percent: Double) -> some View {
+        #if os(macOS)
+        // Mac: label on the left, a short bar and the value on the right, like System Settings › Storage.
+        LabeledContent {
+            HStack(spacing: 8) {
+                ProgressView(value: min(max(percent, 0), 100), total: 100)
+                    .frame(width: gaugeWidth)
+                    .tint(percent > 90 ? .red : (percent > 75 ? .orange : AppIconColor.currentTint))
+                Text("\(Int(percent.rounded()))%").foregroundStyle(.secondary).monospacedDigit()
+            }
+        } label: { Text(title) }
+        #else
         VStack(alignment: .leading, spacing: 4) {
             HStack { Text(title); Spacer(); Text("\(Int(percent.rounded()))%").foregroundStyle(.secondary) }.font(.callout)
             ProgressView(value: min(max(percent, 0), 100), total: 100).tint(percent > 90 ? .red : (percent > 75 ? .orange : AppIconColor.currentTint))
         }
+        #endif
     }
 
     private func bytes(_ n: Int64) -> String {

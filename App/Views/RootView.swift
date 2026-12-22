@@ -32,6 +32,11 @@ struct RootView: View {
     @State private var signInServer: ServerConfig?
     @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettingsWindow
+    #endif
+    /// 1.5.9: the server whose Status page is shown (Mac menu bar panel's health dot).
+    @State private var statusServer: ServerConfig?
 
     private func promptCredentials(for server: ServerConfig) {
         showWalkthrough = false; showSettings = false; adding = false
@@ -73,7 +78,12 @@ struct RootView: View {
             stack
         }
         #else
-        stack
+        // 1.5.9 Mac: a sidebar with the shares, like the Finder, and the folders on the right.
+        if let current = model.current {
+            SplitExplorer(server: current, route: $route, onDashboard: { showDashboard = true }, onSelectProfile: selectProfile)
+        } else {
+            stack
+        }
         #endif
     }
 
@@ -107,11 +117,28 @@ struct RootView: View {
             // like the Settings app of iPadOS; on the iPhone it stays a sheet with drill-down pages.
             .fullScreenCover(isPresented: Binding(get: { showSettings && !compact }, set: { showSettings = $0 })) { SettingsView(addProfileOnAppear: addOnSettings) }
             .sheet(isPresented: Binding(get: { showSettings && compact }, set: { showSettings = $0 })) { SettingsView(addProfileOnAppear: addOnSettings) }
-            #else
+            #elseif os(visionOS)
             .sheet(isPresented: $showSettings) { SettingsView(addProfileOnAppear: addOnSettings) }
+            #else
+            // 1.5.9: on the Mac Settings is the app's own Settings window (⌘,), as in every Mac app.
+            .onChange(of: showSettings) { _, show in
+                guard show else { return }
+                showSettings = false
+                NSApp.activate(ignoringOtherApps: true)
+                openSettingsWindow()
+                if addOnSettings {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NotificationCenter.default.post(name: AppNavigation.addProfileInSettings, object: nil) }
+                }
+            }
             #endif
             .sheet(isPresented: $showDiagnostics) { NavigationStack { DiagnosticsView().environmentObject(model) }.sheetFrame() }
-            .sheet(isPresented: $showDashboard) { if let c = model.current { NavigationStack { ServerDetailView(server: c) }.sheetFrame() } }
+            .sheet(isPresented: $showDashboard) { if let c = model.current { NavigationStack { ServerDetailView(server: c).doneToolbar() }.sheetFrame() } }
+            .sheet(item: $statusServer) { s in NavigationStack { HealthDetailView(server: s).doneToolbar() }.sheetFrame() }
+            .onReceive(NotificationCenter.default.publisher(for: AppNavigation.showStatus)) { note in
+                guard let id = note.object as? String, let s = model.servers.first(where: { $0.id == id }) else { return }
+                showSettings = false
+                statusServer = s
+            }
             #if os(iOS)
             .onReceive(NotificationCenter.default.publisher(for: QuickAction.notification)) { note in
                 guard let raw = note.userInfo?["action"] as? String, let action = QuickAction(rawValue: raw) else { return }
@@ -135,6 +162,9 @@ struct RootView: View {
             .onAppear {
                 #if os(macOS) && DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-panelPreview") { openWindow(id: "panelPreview") }
+                // `-openActivity` / `-openStatus`: the Activity window and the Status page (screenshots).
+                if ProcessInfo.processInfo.arguments.contains("-openActivity") { openWindow(id: "activity") }
+                if ProcessInfo.processInfo.arguments.contains("-openStatus") { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { statusServer = model.current } }
                 #endif
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-testConnection") { WalkthroughView.markSeen(); quickTestServer = model.servers.first { !$0.isDemo } ?? model.servers.first }

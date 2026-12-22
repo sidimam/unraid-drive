@@ -69,6 +69,7 @@ struct SettingsView: View {
         .onAppear { if addProfileOnAppear { selected = .profiles; adding = true } }
         .onReceive(NotificationCenter.default.publisher(for: AppNavigation.addProfile)) { _ in selected = .profiles; adding = true }
         #if os(macOS)
+        .onReceive(NotificationCenter.default.publisher(for: AppNavigation.addProfileInSettings)) { _ in selected = .profiles; adding = true }
         .frame(minWidth: 780, idealWidth: 860, minHeight: 520, idealHeight: 620)
         #endif
     }
@@ -97,7 +98,7 @@ struct SettingsView: View {
                 .id(selected)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .toolbar { doneButton }
+        // 1.5.9: the app's Settings window (⌘,) closes with its own button: no Done.
         #else
         NavigationSplitView(columnVisibility: .constant(.all)) {
             topics(selection: $selected)

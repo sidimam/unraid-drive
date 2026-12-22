@@ -245,3 +245,15 @@ extension View {
         #endif
     }
 }
+
+/// A Done button for pages presented in a sheet (server page, Status page).
+struct DoneToolbar: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+    func body(content: Content) -> some View {
+        content.toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+    }
+}
+
+extension View {
+    func doneToolbar() -> some View { modifier(DoneToolbar()) }
+}

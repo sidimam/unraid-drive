@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.5.9 (build 54) — 2026-12-22
+
+The Mac app made native, and a shorter health dot everywhere.
+
+- **Status page (all devices).** Simone: «rendi il pallino verde con info più snelle e rimanda poi ad una pagina più esaustiva». The server page shows the health dot with one line (*All fine*, *Warnings*, *Problems* and the number of issues); a tap opens **Status**: every check — gateway, credentials, Files/Finder location, transfers, device registration, shares, sync — with a green tick or the problem and the button that fixes it, *Check again*, *Test connection*, the time of the last check (`HealthDetailView`, `HealthSummaryRow`; the issue rows moved there from `ServerDetailView`).
+- **Mac menu bar panel.** Simone: «rendilo come se fosse un app nativa di macos … troppe info ridondanti: attività recente, attività, icona verde nuvola tutto ok, apri cartella unraid troppo piccola». Laid out like the system's menu bar extras (Control Center modules), 320 points wide and as tall as its content: the app name with the dot and one line (click: the Status page of the server in the worst state), round pause and gear buttons, one large tile per server that opens it in the Finder, a card only when something needs attention (location disabled, credentials missing, paused) with its fix, the folder syncs when there are any, *Open Unraid Drive* and Refresh. Gone: the Home/Activity tabs, the green *Up to date* card, the recent-activity card (`MenuBarPanel`, `PanelTileStyle`, `PanelIconButtonStyle`).
+- **Activity window (Mac).** gear › *Activity…*: a table with name, event, time and size, an *All / Errors* switch and *Clear*; it replaces the Error list window (`ActivityView`).
+- **Main window (Mac).** A Finder-style sidebar: the server's **Overview** (with the health dot) and its shares, the folders on the right; the window opens on the Overview. With several profiles the server name at the top of the sidebar is the switch (`SplitExplorer`/`ShareSidebar` now on macOS too).
+- **Overview page (Mac).** A grouped form like System Settings, at most 720 points wide; *Open in Finder* and a *More* menu (Test connection, Edit server or credentials, Rebuild the Files location) in the toolbar instead of rows; CPU, memory and array bars short, beside their value; the shares folded under *Shares (n)*, one line each with the description as tooltip; the gateway container's explanation as a tooltip.
+- **Settings window (Mac).** Settings is the app's own Settings scene (*Unraid Drive › Settings…*, ⌘,) instead of a sheet; the menu bar gear opens it too; *Add a profile* from the panel lands there (`AppNavigation.addProfileInSettings`).
+- New strings in the six languages (`App/Localizable.xcstrings`: *Status*, *Check again*, *Last check*, *No problems*, *Problems found: %lld*, *Overview*, *Shares (%lld)*, *More*, *Activity…*, *Settings…*, *Event*, *Time*, *All*, *No errors*, …). TestFlight notes: a 1.5.9 line in 7 languages; the 1.5.1 and 1.5 lines dropped (French was over 4,000 characters). `scripts/asc_submit.py` defaults to 1.5.9. Debug launch arguments `-openActivity`, `-openStatus`.
+- Files: `App/Views/HealthDetailView.swift` (new), `App/MenuBar.swift`, `App/Views/ServerDetailView.swift`, `App/Views/AdaptiveLayout.swift`, `App/Views/RootView.swift`, `App/Views/SettingsView.swift`, `App/UnraidDriveApp.swift`, `App/AppNavigation.swift`, `App/Appearance.swift` (`doneToolbar`), `project.yml`.
+- Tested: Mac Debug build in Italian with the demo server — menu bar panel (dot + *Aggiornato*, *Demo server* tile, footer), Overview in the sidebar window, a share's folders, Status page, Activity window, Settings window; iPhone 18 Pro (server page with the one-line dot, tap → Status with seven green checks), iPad Pro 13 (two columns unchanged, server page with *Fine*), Vision Pro (server page), Apple TV builds; `swift test` 35 tests, 3 skipped, 0 failures. Not tested: the File Provider on the Mac (the App Store copy is installed).
+
 ## 1.5.8 (build 53) — 2026-12-19
 
 Settings laid out like the system Settings.

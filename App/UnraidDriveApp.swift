@@ -44,8 +44,16 @@ struct UnraidDriveApp: App {
         .menuBarExtraStyle(.window)
         Window("Offline files", id: "storage") { StorageView().environmentObject(servers).modifier(AppLocaleModifier(language: AppLanguage(rawValue: language) ?? .system)).tint(AppIconColor.tint(for: iconColor)) }
             .windowResizability(.contentSize)
-        Window("Error list", id: "errors") { ErrorListView().environmentObject(feed).modifier(AppLocaleModifier(language: AppLanguage(rawValue: language) ?? .system)).tint(AppIconColor.tint(for: iconColor)) }
-            .windowResizability(.contentSize)
+        Window("Activity", id: "activity") { ActivityView().environmentObject(feed).modifier(AppLocaleModifier(language: AppLanguage(rawValue: language) ?? .system)).tint(AppIconColor.tint(for: iconColor)) }
+            .defaultSize(width: 640, height: 440)
+        // 1.5.9: Settings is the Mac's own Settings window (Unraid Drive › Settings…, ⌘,).
+        Settings {
+            SettingsView()
+                .environmentObject(servers)
+                .environmentObject(servers.cloud)
+                .modifier(AppLocaleModifier(language: AppLanguage(rawValue: language) ?? .system))
+                .tint(AppIconColor.tint(for: iconColor))
+        }
         #if DEBUG
         // `-panelPreview` launch argument: the menu bar panel in a normal window (screenshots).
         Window("Panel preview", id: "panelPreview") { MenuBarPanel().environmentObject(servers).environmentObject(feed).modifier(AppLocaleModifier(language: AppLanguage(rawValue: language) ?? .system)) }
