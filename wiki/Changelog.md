@@ -2,6 +2,10 @@
 
 All notable changes to Unraid Drive. The server side has its own changelog in [unraid-gateway](https://github.com/sidimam/unraid-gateway/wiki/Changelog).
 
+## 1.5.9 (build 55) — 2026-12-22
+
+- **Mac: Help and what's new works again.** In Settings it closes the Settings window and opens the walkthrough on the main window, bringing it back if it was closed; the walkthrough's *Skip* button sits next to *Back* and *Next*, so the sheet fits the window.
+
 ## 1.5.9 (build 54) — 2026-12-22
 
 - **A native Mac app.** The window has a Finder-style sidebar with the server's Overview and its shares; Settings is its own window (⌘,); the Overview is laid out like System Settings, with Open in Finder and the other actions in the toolbar and the shares folded.

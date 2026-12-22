@@ -66,6 +66,8 @@ After the first launch enable the extension under System Settings › General �
 
 ## What's new
 
+**1.5.9 (build 55):** on the Mac, Settings › Help and what's new opens the walkthrough again (on the main window, which comes back if it was closed).
+
 **1.5.9 (build 54):** the Mac app feels native — a Finder-style sidebar with the server's Overview and its shares; Settings in its own window (⌘,); the Overview laid out like System Settings, with the actions in the toolbar and the shares folded; a cleaner menu bar panel: the health dot with one line, a large *Open in Finder* tile, a card only when something needs you, the activity in its own window. On every device the health dot shows one line and opens a full **Status** page with every check.
 
 **1.5.8 (build 53):** Settings laid out like the system Settings — on iPhone a list of topics, each opening its own page; on iPad (full screen), Vision Pro, Mac and the open iPhone Duo two columns, topics on the left and the page on the right; the explanations sit behind an (i) on each page.

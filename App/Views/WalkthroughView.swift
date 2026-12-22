@@ -189,6 +189,9 @@ struct WalkthroughView: View {
 
                 HStack {
                     #if os(macOS)
+                    // Mac sheets put toolbar buttons in a bar under the content, which made the sheet
+                    // taller than the main window (1.5.9): Skip sits in this row instead.
+                    Button("Skip") { finish() }.keyboardShortcut(.cancelAction)
                     if index > 0 { Button("Back") { withAnimation { index -= 1 } } }
                     #endif
                     if let onTryDemo {
@@ -202,7 +205,9 @@ struct WalkthroughView: View {
             }
             .navigationTitle("Welcome")
             .inlineNavigationTitle()
+            #if !os(macOS)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Skip") { finish() } } }
+            #endif
             .task {
                 await refreshNotificationStatus()
                 // Nothing local, something in iCloud: put the restore first (evaluated once, so the

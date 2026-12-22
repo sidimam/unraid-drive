@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.5.9 (build 55) — 2026-12-22
+
+- **Mac: Settings › Help and what's new did nothing.** Since 1.5.9 Settings is its own window, but the button still only posted the notification that the main window's `RootView` turns into the walkthrough sheet: with the main window closed (menu bar mode) or behind Settings, nobody saw it. Reported by Simone right after installing build 54 («aiuto e novita non funziona»). Now (`App/Views/SettingsView.swift`, `showHelp()`) the Settings window closes (identifier `com_apple_SwiftUI_Settings_window`), the main window is brought back (`LaunchPolicy.showMainWindow()` or `openWindow(id: "main")`) and the walkthrough opens on it. iOS, iPadOS and visionOS unchanged.
+- **Mac: the walkthrough sheet was taller than the main window** (the *Skip* toolbar button went into a bar under the content and stuck out below the window). *Skip* now sits in the bottom row next to *Back* and *Next* (`App/Views/WalkthroughView.swift`, Esc works too); other platforms keep it in the toolbar.
+- Tested: Mac Debug build in Italian — Help with the main window open (Settings closes, walkthrough on the main window, sheet 600×480 inside the 760×540 window) and with the main window closed (it reopens with the walkthrough); all four schemes build; `swift test`.
+
 ## 1.5.9 (build 54) — 2026-12-22
 
 The Mac app made native, and a shorter health dot everywhere.

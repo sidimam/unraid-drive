@@ -53,12 +53,34 @@ struct SettingsView: View {
     @EnvironmentObject private var model: ServersModel
     @EnvironmentObject private var cloud: CloudSync
     @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     private var twoColumns: Bool { sizeClass != .compact }
     #else
     private let twoColumns = true
     #endif
+
+    /// Settings › Help and what's new. The walkthrough is a sheet of the main window: on the Mac (1.5.9)
+    /// Settings is its own window, so close it and bring the main window forward first (it may be
+    /// hidden in menu-bar mode or closed), otherwise the sheet opens where nobody sees it.
+    private func showHelp() {
+        #if os(macOS)
+        // The Settings scene's window has an identifier containing "Settings" (see LaunchPolicy).
+        let settings = NSApp.windows.filter { ($0.identifier?.rawValue ?? "").contains("Settings") }
+        if settings.isEmpty { NSApp.keyWindow?.close() } else { settings.forEach { $0.close() } }
+        if !LaunchPolicy.showMainWindow() { openWindow(id: "main") }
+        NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            NSApp.windows.first { ($0.identifier?.rawValue ?? "").hasPrefix("main") }?.makeKeyAndOrderFront(nil)
+            NotificationCenter.default.post(name: AppNavigation.showWalkthrough, object: nil)
+        }
+        #else
+        NotificationCenter.default.post(name: AppNavigation.showWalkthrough, object: nil)
+        #endif
+    }
 
     var body: some View {
         Group {
@@ -139,7 +161,7 @@ struct SettingsView: View {
             }
             Section {
                 topicRow(.diagnostics)
-                Button { NotificationCenter.default.post(name: AppNavigation.showWalkthrough, object: nil) } label: {
+                Button { showHelp() } label: {
                     SettingsRow(title: "Help and what's new", icon: "questionmark", color: .purple)
                 }
                 .buttonStyle(.plain)
