@@ -208,6 +208,15 @@ actor ItemIndex {
         listings[GatewayPath.clean(dir)]
     }
 
+    /// Older watchers cached dotfile names even when the enumerator never
+    /// issued an identifier. Report those items on the next change pass,
+    /// even if their timestamps predate the sync anchor.
+    func enumeratedNames(in dir: String) -> Set<String> {
+        Set((previousListing(dir) ?? []).filter { name in
+            !name.hasPrefix(".") || pathToID[GatewayPath.join(dir, name)] != nil
+        })
+    }
+
     /// Identifiers of names that were in the previous listing but not in `current`.
     func vanishedIdentifiers(in dir: String, current: [String]) -> [NSFileProviderItemIdentifier] {
         guard let old = previousListing(dir) else { return [] }
