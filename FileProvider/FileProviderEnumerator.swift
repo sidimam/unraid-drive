@@ -2,6 +2,14 @@ import Foundation
 import FileProvider
 import UnraidGatewayKit
 
+extension GatewayClient {
+    /// The watcher and enumerators share one listing cache. Omitting dotfiles on
+    /// any pass makes existing items look deleted. The root only lists shares.
+    func fileProviderListing(_ path: String) async throws -> ListResponse {
+        try await list(path, hidden: path != "/")
+    }
+}
+
 /// Sync anchor = the gateway change-feed cursor plus, while a scan is being
 /// paged, the resume point. Encoded as "cursor|after".
 struct SyncAnchor {
@@ -49,7 +57,7 @@ final class DirectoryEnumerator: NSObject, NSFileProviderEnumerator {
             guard let path = await ext.path(for: container), ext.isVisible(path) else { observer.finishEnumeratingWithError(NSFileProviderError(.noSuchItem)); return }
             do {
                 guard let client = ext.client else { throw NSFileProviderError(.notAuthenticated) }
-                let entries = ext.visibleEntries(try await client.list(path).entries, in: path)
+                let entries = ext.visibleEntries(try await client.fileProviderListing(path).entries, in: path)
                 var items: [FileProviderItem] = []
                 for e in entries { items.append(await ext.makeItem(e)) }
                 let vanished = await ext.index.vanishedIdentifiers(in: path, current: entries.map(\.name))
@@ -84,9 +92,9 @@ final class DirectoryEnumerator: NSObject, NSFileProviderEnumerator {
                     // directory scan, which left an open Finder window showing a stale listing for
                     // minutes. Only entries that are new or newer than the anchor are reported,
                     // unless the feed says the directory changed (then everything is).
-                    let listing = try await client.list(path)
+                    let listing = try await client.fileProviderListing(path)
                     let entries = ext.visibleEntries(listing.entries, in: path)
-                    let previous = await ext.index.previousListing(path) ?? []
+                    let previous = await ext.index.enumeratedNames(in: path)
                     let since = Date(timeIntervalSince1970: Double(a.cursor) / 1_000_000_000)
                     deleted = await ext.index.vanishedIdentifiers(in: path, current: entries.map(\.name))
                     for e in entries where dirChanged || !previous.contains(e.name) || e.mtime > since { updated.append(await ext.makeItem(e)) }
@@ -228,7 +236,7 @@ final class WorkingSetEnumerator: NSObject, NSFileProviderEnumerator {
             for d in page.dirs where d != "/" && ext.isVisible(d) {
                 guard await ext.index.previousListing(d) != nil, relisted < 40 else { continue }
                 relisted += 1
-                if let listing = try? await client.list(d) {
+                if let listing = try? await client.fileProviderListing(d) {
                     deleted += await ext.index.vanishedIdentifiers(in: d, current: listing.entries.map(\.name))
                     await ext.index.rememberListing(d, names: listing.entries.map(\.name))
                     if let e = try? await client.stat(d) { updated.append(await ext.makeItem(e)) }

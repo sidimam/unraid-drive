@@ -104,7 +104,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         viewed[path] = Date()
         let start = watchTimer == nil
         watchLock.unlock()
-        if snapshots[path] == nil, let client, let l = try? await client.list(path, hidden: true) {
+        if snapshots[path] == nil, let client, let l = try? await client.fileProviderListing(path) {
             watchLock.lock(); snapshots[path] = Self.snapshot(visibleEntries(l.entries, in: path)); watchLock.unlock()
         }
         if start { startWatching() }
@@ -131,7 +131,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         watchLock.unlock()
         var changed = false
         for path in paths where isVisible(path) {
-            guard let l = try? await client.list(path, hidden: true) else { continue }
+            guard let l = try? await client.fileProviderListing(path) else { continue }
             let entries = visibleEntries(l.entries, in: path)
             let now = Self.snapshot(entries)
             watchLock.lock(); let old = snapshots[path] ?? [:]; snapshots[path] = now; watchLock.unlock()
